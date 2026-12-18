@@ -1,0 +1,25 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <!-- Teal disc with three signal bars: the Beam mark. -->
+    <path
+        android:fillColor="#7AE7D2"
+        android:pathData="M54,20a34,34 0,1 0,0 68a34,34 0,1 0,0 -68z" />
+    <path
+        android:pathData="M41,60L41,66"
+        android:strokeColor="#062A26"
+        android:strokeWidth="7"
+        android:strokeLineCap="round" />
+    <path
+        android:pathData="M54,48L54,66"
+        android:strokeColor="#062A26"
+        android:strokeWidth="7"
+        android:strokeLineCap="round" />
+    <path
+        android:pathData="M67,36L67,66"
+        android:strokeColor="#062A26"
+        android:strokeWidth="7"
+        android:strokeLineCap="round" />
+</vector>

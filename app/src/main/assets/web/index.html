@@ -1,0 +1,176 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+    <meta name="theme-color" content="#081012">
+    <meta name="color-scheme" content="dark light">
+    <meta name="description" content="Send photos, videos and files from your phone to your TV.">
+    <title>Beam - Send files to your TV</title>
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+    <link rel="stylesheet" href="/styles.css">
+    <script src="/app.js" defer></script>
+</head>
+<body>
+<div class="page">
+    <header class="topbar">
+        <div class="brand">
+            <span class="brand-mark" aria-hidden="true">
+                <svg viewBox="0 0 40 40" width="40" height="40" fill="none">
+                    <circle cx="20" cy="20" r="20" fill="currentColor"/>
+                    <path d="M13 21.5V26M20 16V26M27 10.5V26" stroke="#062a26" stroke-width="3.6" stroke-linecap="round"/>
+                </svg>
+            </span>
+            <div>
+                <h1>Beam</h1>
+                <p id="brandSubtitle">Send files to your TV</p>
+            </div>
+        </div>
+        <div class="top-actions">
+            <span class="storage-chip" id="storageInfo">Checking TV space...</span>
+            <span class="status-pill" id="connectionStatus">
+                <span class="dot" aria-hidden="true"></span>
+                <span id="connectionText">Connecting</span>
+            </span>
+        </div>
+    </header>
+
+    <div id="sendView">
+        <main>
+            <div class="column">
+                <section class="card upload-card" aria-labelledby="uploadTitle">
+                    <div class="card-head">
+                        <div>
+                            <p class="eyebrow">Step 1</p>
+                            <h2 id="uploadTitle">Pick files</h2>
+                        </div>
+                        <span class="chip" id="selectedCount">No files picked</span>
+                    </div>
+
+                    <div class="pin-panel" id="pinPanel" hidden>
+                        <label class="pin-label" for="pinInput">TV send PIN</label>
+                        <div class="pin-row">
+                            <input id="pinInput" class="pin-input" type="text" inputmode="numeric"
+                                   autocomplete="off" maxlength="4" placeholder="4 digits">
+                            <button type="button" class="ghost" id="pinSaveButton">Use PIN</button>
+                        </div>
+                        <p class="pin-help">This TV asks for the 4-digit PIN shown on its screen before sending files or notes.</p>
+                    </div>
+
+                    <label class="dropzone" id="dropzone" for="fileInput" tabindex="0" role="button"
+                           aria-label="Choose files to send to the TV">
+                        <input id="fileInput" type="file" multiple hidden>
+                        <span class="drop-icon" aria-hidden="true">
+                            <svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor"
+                                 stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                <path d="M12 16V4"/>
+                                <path d="M7 9l5-5 5 5"/>
+                                <path d="M4 16v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/>
+                            </svg>
+                        </span>
+                        <span class="drop-title">Tap to choose files</span>
+                        <span class="drop-text">Photos, videos or any file. No size limit. Pick one or many.</span>
+                    </label>
+
+                    <div class="resume-panel" id="resumePanel" hidden aria-live="polite">
+                        <p class="resume-title">Upload paused</p>
+                        <p class="resume-text" id="resumeText"></p>
+                        <div class="resume-actions">
+                            <button type="button" class="ghost accent" id="resumeButton">Resume upload</button>
+                            <button type="button" class="ghost" id="forgetButton">Forget</button>
+                        </div>
+                        <input id="resumeInput" type="file" hidden>
+                    </div>
+
+                    <ul class="picked-list" id="pickedList" hidden aria-label="Files ready to send"></ul>
+
+                    <div class="progress-panel" id="progressPanel" hidden aria-live="polite">
+                        <div class="progress-top">
+                            <span id="progressLabel">Sending files...</span>
+                            <strong id="progressPercent">0%</strong>
+                        </div>
+                        <div class="progress-track" id="progressBar" role="progressbar"
+                             aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+                            <div class="progress-fill" id="progressFill"></div>
+                        </div>
+                        <p class="progress-speed" id="progressSpeed"></p>
+                        <p class="progress-detail" id="progressDetail">0 B of 0 B</p>
+                    </div>
+
+                    <div class="result" id="resultBox" hidden role="status" aria-live="polite"></div>
+
+                    <button type="button" class="primary" id="sendButton" disabled>
+                        <span id="sendButtonText">Send to TV</span>
+                    </button>
+
+                    <p class="hint">Keep Beam open on the TV. Files go straight over your Wi-Fi. They do not go to the internet. A cut connection keeps the part already sent, so you can resume.</p>
+                </section>
+
+                <section class="card note-card" aria-labelledby="noteTitle">
+                    <div class="card-head">
+                        <div>
+                            <p class="eyebrow">Quick message</p>
+                            <h2 id="noteTitle">Send a note</h2>
+                        </div>
+                        <span class="chip">Shows on TV</span>
+                    </div>
+                    <textarea id="noteInput" class="note-input" maxlength="500" rows="2"
+                              placeholder="Type a short note for the TV (500 letters or fewer)"></textarea>
+                    <div class="note-actions">
+                        <span class="note-status" id="noteStatus" role="status" aria-live="polite"></span>
+                        <button type="button" class="ghost" id="noteButton">Send note</button>
+                    </div>
+                </section>
+            </div>
+
+            <section class="card files-card" aria-labelledby="filesTitle">
+                <div class="card-head">
+                    <div>
+                        <p class="eyebrow">On the TV</p>
+                        <h2 id="filesTitle">Sent files</h2>
+                    </div>
+                    <div class="head-actions">
+                        <span class="chip" id="filesCount">0 files</span>
+                        <button type="button" class="ghost" id="refreshButton">Refresh</button>
+                    </div>
+                </div>
+                <div id="filesStatus" class="state-box" hidden></div>
+                <ul class="files-list" id="filesList" aria-live="polite"></ul>
+            </section>
+        </main>
+    </div>
+
+    <div id="shareView" hidden>
+        <main class="single">
+            <section class="card share-card" aria-labelledby="shareHeading">
+                <div class="card-head">
+                    <div>
+                        <p class="eyebrow">From the TV</p>
+                        <h2 id="shareHeading">Download files</h2>
+                    </div>
+                    <span class="chip" id="shareCodeChip">Code</span>
+                </div>
+                <div id="shareStatus" class="state-box" role="status" aria-live="polite">Loading files...</div>
+                <div class="share-actions" id="shareActions" hidden>
+                    <a class="primary link-button" id="shareAllButton" href="#" download>Download all as ZIP</a>
+                </div>
+                <ul class="files-list share-list" id="shareFilesList" aria-live="polite"></ul>
+                <p class="hint">Each file downloads straight to your device. Your browser shows the progress. Big files do not use phone memory. Keep Beam open on the TV until the download ends. On the same Wi-Fi or hotspot only.</p>
+                <button type="button" class="ghost" id="shareRefreshButton">Refresh list</button>
+            </section>
+        </main>
+    </div>
+
+    <footer>
+        <span><strong>Beam</strong> by Hyperjoker2511</span>
+        <span>No ads. No tracking. No accounts.</span>
+        <span>Works without internet.</span>
+    </footer>
+</div>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+<noscript>
+    <div class="noscript">Beam needs JavaScript in your browser to send or download files.</div>
+</noscript>
+</body>
+</html>

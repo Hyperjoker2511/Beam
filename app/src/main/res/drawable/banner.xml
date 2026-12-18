@@ -1,0 +1,47 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="320dp"
+    android:height="180dp"
+    android:viewportWidth="320"
+    android:viewportHeight="180">
+    <path
+        android:fillColor="#0E1B1D"
+        android:pathData="M0,0h320v180h-320z" />
+    <!-- Soft accent panel. -->
+    <path
+        android:fillColor="#123A36"
+        android:pathData="M196,0h124v180h-124z" />
+    <path
+        android:fillColor="#7AE7D2"
+        android:pathData="M72,50a40,40 0,1 0,0 80a40,40 0,1 0,0 -80z" />
+    <path
+        android:pathData="M56,97L56,105"
+        android:strokeColor="#062A26"
+        android:strokeWidth="9"
+        android:strokeLineCap="round" />
+    <path
+        android:pathData="M72,83L72,105"
+        android:strokeColor="#062A26"
+        android:strokeWidth="9"
+        android:strokeLineCap="round" />
+    <path
+        android:pathData="M88,69L88,105"
+        android:strokeColor="#062A26"
+        android:strokeWidth="9"
+        android:strokeLineCap="round" />
+    <!-- Three simple beam waves on the right. -->
+    <path
+        android:pathData="M226,90a26,26 0,0 1,26 -26"
+        android:strokeColor="#7AE7D2"
+        android:strokeWidth="8"
+        android:strokeLineCap="round" />
+    <path
+        android:pathData="M226,90a46,46 0,0 1,46 -46"
+        android:strokeColor="#4FB7A5"
+        android:strokeWidth="8"
+        android:strokeLineCap="round" />
+    <path
+        android:pathData="M226,90a66,66 0,0 1,66 -66"
+        android:strokeColor="#2E7C73"
+        android:strokeWidth="8"
+        android:strokeLineCap="round" />
+</vector>
