@@ -1,0 +1,27 @@
+name: Publish source
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Rebuild source files
+        run: |
+          cat bootstrap/part-* | base64 -d > /tmp/payload.tar.xz
+          echo "dccce3c18f9d5a1aaa04ffbe37e572b7c7895b12d5e4c6213a751ab2cba9513c  /tmp/payload.tar.xz" | sha256sum -c -
+          tar -xJf /tmp/payload.tar.xz
+          rm -rf bootstrap
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git commit -m "Add full Beam 1.1 source code"
+          git push
