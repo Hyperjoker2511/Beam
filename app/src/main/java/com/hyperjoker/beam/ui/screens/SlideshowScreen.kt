@@ -50,6 +50,7 @@ import androidx.compose.ui.unit.sp
 import com.hyperjoker.beam.core.FileKind
 import com.hyperjoker.beam.data.BeamFile
 import com.hyperjoker.beam.ui.components.BeamChipButton
+import com.hyperjoker.beam.ui.components.BeamEmptyState
 import com.hyperjoker.beam.ui.components.KeepScreenOn
 import com.hyperjoker.beam.ui.components.ScreenHeader
 import com.hyperjoker.beam.ui.util.ImageLoadState
@@ -380,28 +381,15 @@ private fun EmptyPhotoScreen(
                 .padding(horizontal = 48.dp, vertical = 36.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
-            ScreenHeader(title = "Photo frame", onBack = onBack)
-            Column(
+            ScreenHeader(title = "Photo frame", onBack = onBack, subtitle = "Show a folder of photos on the TV")
+            BeamEmptyState(
+                icon = Icons.Filled.PlayArrow,
+                title = title,
+                message = message,
                 modifier = Modifier
                     .weight(1f)
                     .fillMaxWidth(),
-                horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.spacedBy(10.dp, Alignment.CenterVertically),
-            ) {
-                Text(
-                    text = title,
-                    style = MaterialTheme.typography.headlineSmall.copy(fontWeight = FontWeight.Bold),
-                    color = MaterialTheme.colorScheme.onSurface,
-                    textAlign = TextAlign.Center,
-                )
-                Text(
-                    text = message,
-                    style = MaterialTheme.typography.bodyLarge,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    textAlign = TextAlign.Center,
-                    modifier = Modifier.widthIn(max = 560.dp),
-                )
-            }
+            )
         }
     }
 }

@@ -100,6 +100,7 @@ import com.hyperjoker.beam.ui.BeamUiState
 import com.hyperjoker.beam.ui.ServerStatus
 import com.hyperjoker.beam.ui.components.BeamBackground
 import com.hyperjoker.beam.ui.components.BeamChipButton
+import com.hyperjoker.beam.ui.components.BeamEmptyState
 import com.hyperjoker.beam.ui.components.BeamPill
 import com.hyperjoker.beam.ui.components.BeamProgressBar
 import com.hyperjoker.beam.ui.components.RailButton
@@ -154,7 +155,7 @@ fun InboxScreen(
             val horizontalMargin = (maxWidth * 0.045f).coerceIn(24.dp, 72.dp)
             val verticalMargin = (maxHeight * 0.055f).coerceIn(18.dp, 56.dp)
             val gap = if (narrowWidth) 18.dp else 24.dp
-            val panelWidth = (maxWidth * 0.36f).coerceIn(330.dp, 460.dp)
+            val panelWidth = (maxWidth * 0.37f).coerceIn(340.dp, 470.dp)
 
             Row(
                 modifier = Modifier
@@ -217,18 +218,21 @@ private fun NavRail(
     val colors = MaterialTheme.colorScheme
     Column(
         modifier = Modifier
-            .width(78.dp)
-            .fillMaxHeight(),
+            .width(86.dp)
+            .fillMaxHeight()
+            .clip(RoundedCornerShape(30.dp))
+            .background(colors.surfaceContainerLow.copy(alpha = 0.78f))
+            .padding(vertical = 14.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        BeamMark(size = 44.dp)
-        Spacer(Modifier.height(2.dp))
+        BeamMark(size = 46.dp)
+        Spacer(Modifier.height(5.dp))
         Text(
             text = "Beam",
-            style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
+            style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold),
             color = colors.onSurface,
         )
-        Spacer(Modifier.height(12.dp))
+        Spacer(Modifier.height(14.dp))
 
         RailButton(
             icon = Icons.Filled.Home,
@@ -337,24 +341,48 @@ private fun ConnectPanel(
         color = colors.surfaceContainer,
         contentColor = colors.onSurface,
         tonalElevation = 2.dp,
-        border = androidx.compose.foundation.BorderStroke(1.dp, colors.outlineVariant.copy(alpha = 0.45f)),
+        border = androidx.compose.foundation.BorderStroke(1.dp, colors.outlineVariant.copy(alpha = 0.5f)),
     ) {
         Column(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(horizontal = 18.dp, vertical = 18.dp),
+                .padding(horizontal = 20.dp, vertical = 18.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
-            Text(
-                text = "SCAN TO SEND",
-                style = MaterialTheme.typography.labelSmall.copy(
-                    fontWeight = FontWeight.Bold,
-                    letterSpacing = 1.6.sp,
-                ),
-                color = colors.primary,
+            Row(
                 modifier = Modifier.fillMaxWidth(),
-            )
-            Spacer(Modifier.height(if (compactHeight) 8.dp else 12.dp))
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(10.dp),
+            ) {
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        text = "STEP 1",
+                        style = MaterialTheme.typography.labelSmall.copy(
+                            fontWeight = FontWeight.Bold,
+                            letterSpacing = 1.5.sp,
+                        ),
+                        color = colors.primary,
+                    )
+                    Text(
+                        text = "Scan or open the link",
+                        style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold),
+                        color = colors.onSurface,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
+                BeamPill(
+                    text = when {
+                        address != null -> "Ready"
+                        state.serverStatus == ServerStatus.STARTING -> "Starting"
+                        state.serverStatus == ServerStatus.FAILED -> "Server off"
+                        else -> "No network"
+                    },
+                    containerColor = if (address != null) colors.primaryContainer else colors.surfaceContainerHigh,
+                    contentColor = if (address != null) colors.onPrimaryContainer else colors.onSurfaceVariant,
+                )
+            }
+            Spacer(Modifier.height(if (compactHeight) 10.dp else 14.dp))
 
             Row(
                 modifier = Modifier.fillMaxWidth(),
@@ -410,13 +438,13 @@ private fun ConnectPanel(
                     verticalArrangement = Arrangement.spacedBy(if (compactHeight) 5.dp else 8.dp),
                 ) {
                     Text(
-                        text = "OPEN ON YOUR PHONE",
+                        text = "ADDRESS",
                         style = MaterialTheme.typography.labelSmall.copy(
                             fontWeight = FontWeight.Bold,
                             letterSpacing = 1.3.sp,
                         ),
                         color = colors.primary,
-                        maxLines = 2,
+                        maxLines = 1,
                     )
                     Text(
                         text = address ?: when {
@@ -425,8 +453,8 @@ private fun ConnectPanel(
                             else -> "Waiting for a network..."
                         },
                         style = when {
-                            address == null -> MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold, lineHeight = 23.sp)
-                            compactHeight -> MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold, lineHeight = 27.sp)
+                            address == null -> MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold, lineHeight = 24.sp)
+                            compactHeight -> MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold, lineHeight = 28.sp)
                             else -> MaterialTheme.typography.headlineSmall.copy(fontWeight = FontWeight.Bold, lineHeight = 31.sp)
                         },
                         color = if (address != null) colors.onSurface else colors.onSurfaceVariant,
@@ -435,9 +463,9 @@ private fun ConnectPanel(
                     )
                     Text(
                         text = if (address != null) {
-                            "Scan the QR or type this address on your phone."
+                            "Then pick files and tap Send."
                         } else {
-                            "Connect the TV and your phone to the same Wi-Fi."
+                            "Join Wi-Fi, then scan here."
                         },
                         style = MaterialTheme.typography.bodySmall,
                         color = colors.onSurfaceVariant,
@@ -456,87 +484,87 @@ private fun ConnectPanel(
 
             Column(
                 modifier = Modifier.fillMaxWidth(),
-                verticalArrangement = Arrangement.spacedBy(5.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {
-                when (state.serverStatus) {
-                    ServerStatus.STARTING -> Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                Surface(
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = RoundedCornerShape(18.dp),
+                    color = colors.surfaceContainerLow,
+                    border = androidx.compose.foundation.BorderStroke(1.dp, colors.outlineVariant.copy(alpha = 0.35f)),
+                ) {
+                    Column(
+                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
+                        verticalArrangement = Arrangement.spacedBy(4.dp),
                     ) {
-                        CircularProgressIndicator(
-                            modifier = Modifier.size(13.dp),
-                            color = colors.primary,
-                            strokeWidth = 2.dp,
-                        )
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        ) {
+                            when (state.serverStatus) {
+                                ServerStatus.STARTING -> CircularProgressIndicator(
+                                    modifier = Modifier.size(15.dp),
+                                    color = colors.primary,
+                                    strokeWidth = 2.dp,
+                                )
+                                ServerStatus.FAILED -> Icon(
+                                    imageVector = Icons.Filled.Warning,
+                                    contentDescription = null,
+                                    tint = colors.error,
+                                    modifier = Modifier.size(18.dp),
+                                )
+                                ServerStatus.RUNNING -> Box(
+                                    modifier = Modifier
+                                        .size(10.dp)
+                                        .clip(CircleShape)
+                                        .background(if (address != null) colors.primary else colors.tertiary),
+                                )
+                            }
+                            Text(
+                                text = when (state.serverStatus) {
+                                    ServerStatus.STARTING -> "Starting server..."
+                                    ServerStatus.FAILED -> "Server could not start"
+                                    ServerStatus.RUNNING -> if (address != null) "Ready for your phone" else "No Wi-Fi connection"
+                                },
+                                style = MaterialTheme.typography.labelLarge,
+                                color = when (state.serverStatus) {
+                                    ServerStatus.FAILED -> colors.error
+                                    ServerStatus.RUNNING -> if (address != null) colors.onSurface else colors.tertiary
+                                    ServerStatus.STARTING -> colors.onSurfaceVariant
+                                },
+                                modifier = Modifier.weight(1f),
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                            )
+                        }
                         Text(
-                            text = "Starting server...",
-                            style = MaterialTheme.typography.labelMedium,
+                            text = "Free space: ${Formatters.formatBytes(state.freeBytes)}",
+                            style = MaterialTheme.typography.bodySmall,
                             color = colors.onSurfaceVariant,
                         )
-                    }
-
-                    ServerStatus.FAILED -> Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    ) {
-                        Icon(
-                            imageVector = Icons.Filled.Warning,
-                            contentDescription = null,
-                            tint = colors.error,
-                            modifier = Modifier.size(17.dp),
-                        )
-                        Text(
-                            text = "Server could not start",
-                            style = MaterialTheme.typography.labelMedium,
-                            color = colors.error,
-                        )
-                    }
-
-                    ServerStatus.RUNNING -> Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    ) {
-                        Box(
-                            modifier = Modifier
-                                .size(9.dp)
-                                .clip(CircleShape)
-                                .background(if (address != null) colors.primary else colors.tertiary),
-                        )
-                        Text(
-                            text = if (address != null) "Ready for your phone" else "No Wi-Fi connection",
-                            style = MaterialTheme.typography.labelMedium,
-                            color = if (address != null) colors.onSurface else colors.tertiary,
-                        )
+                        if (state.serverStatus == ServerStatus.RUNNING && state.portWasBusy) {
+                            Text(
+                                text = "Port ${state.preferredPort} is busy. Using ${state.activePort}.",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = colors.tertiary,
+                            )
+                        }
+                        if (state.serverStatus == ServerStatus.RUNNING && address == null) {
+                            Text(
+                                text = "Use a phone hotspot if your home has no Wi-Fi.",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = colors.onSurfaceVariant,
+                            )
+                        }
+                        if (state.serverStatus == ServerStatus.FAILED) {
+                            Text(
+                                text = state.serverError ?: "Try another port in Settings.",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = colors.onSurfaceVariant,
+                            )
+                        }
                     }
                 }
-
-                if (state.serverStatus == ServerStatus.RUNNING && state.portWasBusy) {
-                    Text(
-                        text = "Port ${state.preferredPort} is busy. Using ${state.activePort}.",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = colors.tertiary,
-                    )
-                }
-                if (state.serverStatus == ServerStatus.RUNNING && address == null) {
-                    Text(
-                        text = "Use a phone hotspot if your home has no Wi-Fi.",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = colors.onSurfaceVariant,
-                    )
-                }
-                if (state.serverStatus == ServerStatus.FAILED) {
-                    Text(
-                        text = state.serverError ?: "Try another port in Settings.",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = colors.onSurfaceVariant,
-                    )
-                }
-                Text(
-                    text = "Free space: ${Formatters.formatBytes(state.freeBytes)}",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = colors.onSurfaceVariant,
-                )
-                Spacer(Modifier.height(5.dp))
                 BeamChipButton(
                     text = "Hotspot / Wi-Fi",
                     onClick = onOpenHotspot,
@@ -782,40 +810,62 @@ private fun InboxPane(
 
 @Composable
 private fun EmptyInbox(modifier: Modifier = Modifier) {
-    val colors = MaterialTheme.colorScheme
     Box(modifier = modifier, contentAlignment = Alignment.Center) {
-        Column(
+        BeamEmptyState(
+            icon = Icons.AutoMirrored.Filled.Send,
+            title = "Ready for your first file",
+            message = "Use the QR or the address on the left. Then follow these steps on your phone:",
             modifier = Modifier
-                .widthIn(max = 360.dp)
-                .padding(bottom = 36.dp, start = 10.dp, end = 10.dp),
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(10.dp),
+                .widthIn(max = 520.dp)
+                .padding(bottom = 18.dp, start = 8.dp, end = 8.dp),
+        ) {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(top = 4.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                HomeStep(number = "1", text = "Open the link on your phone.")
+                HomeStep(number = "2", text = "Pick photos, videos or files.")
+                HomeStep(number = "3", text = "Tap Send to TV. Files show up here.")
+            }
+        }
+    }
+}
+
+@Composable
+private fun HomeStep(number: String, text: String) {
+    val colors = MaterialTheme.colorScheme
+    Surface(
+        modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(16.dp),
+        color = colors.surfaceContainer.copy(alpha = 0.86f),
+        border = androidx.compose.foundation.BorderStroke(1.dp, colors.outlineVariant.copy(alpha = 0.38f)),
+    ) {
+        Row(
+            modifier = Modifier.padding(horizontal = 12.dp, vertical = 9.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(11.dp),
         ) {
             Box(
                 modifier = Modifier
-                    .size(72.dp)
+                    .size(30.dp)
                     .clip(CircleShape)
                     .background(colors.primaryContainer),
                 contentAlignment = Alignment.Center,
             ) {
-                Icon(
-                    imageVector = Icons.AutoMirrored.Filled.Send,
-                    contentDescription = null,
-                    tint = colors.onPrimaryContainer,
-                    modifier = Modifier.size(34.dp),
+                Text(
+                    text = number,
+                    style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold),
+                    color = colors.onPrimaryContainer,
                 )
             }
             Text(
-                text = "Nothing here yet",
-                style = MaterialTheme.typography.titleLarge,
-                color = colors.onSurface,
-                textAlign = TextAlign.Center,
-            )
-            Text(
-                text = "Open the address on the left on your phone. Pick files and tap Send. They show up here.",
+                text = text,
                 style = MaterialTheme.typography.bodyMedium,
-                color = colors.onSurfaceVariant,
-                textAlign = TextAlign.Center,
+                color = colors.onSurface,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
             )
         }
     }
@@ -920,27 +970,27 @@ private fun FileCard(
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(start = 12.dp, end = 12.dp, top = 9.dp, bottom = 11.dp),
-            verticalArrangement = Arrangement.spacedBy(2.dp),
+                .padding(start = 14.dp, end = 14.dp, top = 10.dp, bottom = 12.dp),
+            verticalArrangement = Arrangement.spacedBy(3.dp),
         ) {
             Text(
                 text = file.name,
-                style = MaterialTheme.typography.titleSmall,
+                style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
                 color = colors.onSurface,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
             Text(
                 text = "${Formatters.formatBytes(file.sizeBytes)}  \u00b7  ${Formatters.formatFileTime(file.receivedAt)}",
-                style = MaterialTheme.typography.labelMedium,
+                style = MaterialTheme.typography.bodySmall,
                 color = colors.onSurfaceVariant,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
             Text(
                 text = file.savedPath,
-                style = MaterialTheme.typography.bodySmall,
-                color = colors.onSurfaceVariant.copy(alpha = 0.86f),
+                style = MaterialTheme.typography.labelSmall,
+                color = colors.onSurfaceVariant.copy(alpha = 0.78f),
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
@@ -990,59 +1040,79 @@ private fun ThumbnailArea(
             if (file.kind == FileKind.VIDEO) {
                 Box(
                     modifier = Modifier
-                        .size(40.dp)
+                        .size(46.dp)
                         .clip(CircleShape)
-                        .background(Color.Black.copy(alpha = 0.56f)),
+                        .background(Color.Black.copy(alpha = 0.62f)),
                     contentAlignment = Alignment.Center,
                 ) {
                     Icon(
                         imageVector = Icons.Filled.PlayArrow,
                         contentDescription = "Video",
                         tint = Color.White,
-                        modifier = Modifier.size(26.dp),
+                        modifier = Modifier.size(30.dp),
                     )
                 }
             }
         } else {
-            Column(
-                horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.spacedBy(4.dp),
+            val badgeContainer = when (file.kind) {
+                FileKind.IMAGE -> colors.primaryContainer
+                FileKind.VIDEO -> colors.secondaryContainer
+                FileKind.FILE -> colors.tertiaryContainer
+            }
+            val badgeContent = when (file.kind) {
+                FileKind.IMAGE -> colors.onPrimaryContainer
+                FileKind.VIDEO -> colors.onSecondaryContainer
+                FileKind.FILE -> colors.onTertiaryContainer
+            }
+            Box(
+                modifier = Modifier
+                    .size(66.dp)
+                    .clip(RoundedCornerShape(20.dp))
+                    .background(badgeContainer),
+                contentAlignment = Alignment.Center,
             ) {
                 when (file.kind) {
-                    FileKind.IMAGE -> {
-                        Text(
-                            text = "PHOTO",
-                            style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
-                            color = if (focused) colors.primary else colors.onSurfaceVariant,
-                        )
-                    }
-                    FileKind.VIDEO -> {
-                        Icon(
-                            imageVector = Icons.Filled.PlayArrow,
-                            contentDescription = null,
-                            tint = if (focused) colors.primary else colors.onSurfaceVariant,
-                            modifier = Modifier.size(34.dp),
-                        )
-                        Text(
-                            text = "VIDEO",
-                            style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold),
-                            color = colors.onSurfaceVariant,
-                        )
-                    }
-                    FileKind.FILE -> {
-                        Text(
-                            text = fileExtension(file.name),
-                            style = MaterialTheme.typography.headlineMedium.copy(fontWeight = FontWeight.Bold),
-                            color = if (focused) colors.primary else colors.onSurfaceVariant,
-                        )
-                        Text(
-                            text = "FILE",
-                            style = MaterialTheme.typography.labelSmall.copy(letterSpacing = 1.2.sp),
-                            color = colors.onSurfaceVariant.copy(alpha = 0.75f),
-                        )
-                    }
+                    FileKind.IMAGE -> Text(
+                        text = "PHOTO",
+                        style = MaterialTheme.typography.labelSmall.copy(
+                            fontWeight = FontWeight.Bold,
+                            letterSpacing = 1.sp,
+                        ),
+                        color = badgeContent,
+                    )
+                    FileKind.VIDEO -> Icon(
+                        imageVector = Icons.Filled.PlayArrow,
+                        contentDescription = null,
+                        tint = badgeContent,
+                        modifier = Modifier.size(36.dp),
+                    )
+                    FileKind.FILE -> Text(
+                        text = fileExtension(file.name),
+                        style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold),
+                        color = badgeContent,
+                    )
                 }
             }
+        }
+
+        Box(
+            modifier = Modifier
+                .align(Alignment.TopStart)
+                .padding(8.dp)
+                .clip(RoundedCornerShape(50))
+                .background(Color.Black.copy(alpha = 0.58f))
+                .padding(horizontal = 9.dp, vertical = 4.dp),
+        ) {
+            Text(
+                text = when (file.kind) {
+                    FileKind.IMAGE -> "Photo"
+                    FileKind.VIDEO -> "Video"
+                    FileKind.FILE -> "File"
+                },
+                style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
+                color = Color.White,
+                maxLines = 1,
+            )
         }
     }
 }

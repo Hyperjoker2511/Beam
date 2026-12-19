@@ -40,7 +40,7 @@ private data class LicenseEntry(
 private val libraries = listOf(
     LicenseEntry(
         name = "Beam",
-        version = "1.0.0",
+        version = "1.1.2",
         license = "MIT",
         note = "Copyright (c) 2026 Hyperjoker2511. Free to use, change and share.",
         url = "github.com/Hyperjoker2511",
@@ -139,6 +139,7 @@ fun LicensesScreen(
                 ScreenHeader(
                     title = "Open-source licenses",
                     onBack = onBack,
+                    subtitle = "Libraries used inside Beam",
                     backFocusRequester = backFocus,
                 )
                 Spacer(Modifier.height(14.dp))
@@ -198,13 +199,13 @@ private fun LicenseCard(entry: LicenseEntry) {
     val colors = MaterialTheme.colorScheme
     Surface(
         modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(22.dp),
+        shape = RoundedCornerShape(24.dp),
         color = colors.surfaceContainer,
-        border = BorderStroke(1.dp, colors.outlineVariant.copy(alpha = 0.42f)),
+        border = BorderStroke(1.dp, colors.outlineVariant.copy(alpha = 0.48f)),
     ) {
         Column(
-            modifier = Modifier.padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(4.dp),
+            modifier = Modifier.padding(18.dp),
+            verticalArrangement = Arrangement.spacedBy(6.dp),
         ) {
             Text(
                 text = entry.name,

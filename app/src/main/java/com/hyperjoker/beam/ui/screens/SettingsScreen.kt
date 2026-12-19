@@ -40,8 +40,12 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ExitToApp
+import androidx.compose.material.icons.filled.Check
+import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.Lock
+import androidx.compose.material.icons.filled.Settings
+import androidx.compose.material.icons.filled.Share
 import androidx.compose.material.icons.filled.Warning
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -78,6 +82,7 @@ import com.hyperjoker.beam.data.StorageLocation
 import com.hyperjoker.beam.ui.BeamUiState
 import com.hyperjoker.beam.ui.components.BeamBackground
 import com.hyperjoker.beam.ui.components.BeamChipButton
+import com.hyperjoker.beam.ui.components.BeamIconBadge
 import com.hyperjoker.beam.ui.components.BeamPill
 import com.hyperjoker.beam.ui.components.LocalBeamMotion
 import com.hyperjoker.beam.ui.components.ScreenHeader
@@ -160,7 +165,11 @@ fun SettingsScreen(
                     .fillMaxSize()
                     .padding(horizontal = horizontalMargin, vertical = verticalMargin),
             ) {
-                ScreenHeader(title = "Settings", onBack = onBack)
+                ScreenHeader(
+                    title = "Settings",
+                    onBack = onBack,
+                    subtitle = "Server, save folder, PIN and app info",
+                )
                 Spacer(Modifier.height(16.dp))
 
                 if (twoColumns) {
@@ -281,30 +290,41 @@ fun SettingsScreen(
 @Composable
 private fun SettingsCard(
     title: String,
+    icon: androidx.compose.ui.graphics.vector.ImageVector,
     modifier: Modifier = Modifier,
     content: @Composable ColumnScope.() -> Unit,
 ) {
     val colors = MaterialTheme.colorScheme
     Surface(
         modifier = modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(24.dp),
+        shape = RoundedCornerShape(26.dp),
         color = colors.surfaceContainer,
         contentColor = colors.onSurface,
         tonalElevation = 1.dp,
-        border = BorderStroke(1.dp, colors.outlineVariant.copy(alpha = 0.42f)),
+        border = BorderStroke(1.dp, colors.outlineVariant.copy(alpha = 0.48f)),
     ) {
         Column(
-            modifier = Modifier.padding(18.dp),
-            verticalArrangement = Arrangement.spacedBy(10.dp),
+            modifier = Modifier.padding(20.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            Text(
-                text = title,
-                style = MaterialTheme.typography.labelSmall.copy(
-                    fontWeight = FontWeight.Bold,
-                    letterSpacing = 1.5.sp,
-                ),
-                color = colors.primary,
-            )
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                BeamIconBadge(
+                    icon = icon,
+                    size = 38.dp,
+                    iconSize = 21.dp,
+                )
+                Text(
+                    text = title,
+                    style = MaterialTheme.typography.titleMedium.copy(
+                        fontWeight = FontWeight.Bold,
+                        letterSpacing = 0.6.sp,
+                    ),
+                    color = colors.onSurface,
+                )
+            }
             content()
         }
     }
@@ -317,7 +337,7 @@ private fun ServerCard(
     onChangePort: () -> Unit,
 ) {
     val colors = MaterialTheme.colorScheme
-    SettingsCard(title = "SERVER") {
+    SettingsCard(title = "SERVER", icon = Icons.Filled.Settings) {
         SettingRow(
             title = "Server port",
             description = when {
@@ -358,7 +378,7 @@ private fun SaveFolderCard(
 ) {
     val colors = MaterialTheme.colorScheme
     val legacyNote = Build.VERSION.SDK_INT < Build.VERSION_CODES.Q
-    SettingsCard(title = "SAVE FOLDER") {
+    SettingsCard(title = "SAVE FOLDER", icon = Icons.Filled.Home) {
         LocationOption(
             title = "Public folders",
             description = "Photos go to Pictures/Beam, videos to Movies/Beam, other files to Download/Beam.",
@@ -380,15 +400,35 @@ private fun SaveFolderCard(
             style = MaterialTheme.typography.bodySmall,
             color = colors.onSurfaceVariant,
         )
-        Text(
-            text = if (state.totalBytes > 0L) {
-                "Free space on the TV: ${Formatters.formatBytes(state.freeBytes)} of ${Formatters.formatBytes(state.totalBytes)}"
-            } else {
-                "Free space on the TV: ${Formatters.formatBytes(state.freeBytes)}"
-            },
-            style = MaterialTheme.typography.titleSmall,
-            color = colors.primary,
-        )
+        Surface(
+            modifier = Modifier.fillMaxWidth(),
+            shape = RoundedCornerShape(16.dp),
+            color = colors.surfaceContainerHigh,
+            border = BorderStroke(1.dp, colors.outlineVariant.copy(alpha = 0.35f)),
+        ) {
+            Row(
+                modifier = Modifier.padding(horizontal = 14.dp, vertical = 11.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(10.dp),
+            ) {
+                Text(
+                    text = "Free space on the TV",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = colors.onSurfaceVariant,
+                    modifier = Modifier.weight(1f),
+                )
+                Text(
+                    text = if (state.totalBytes > 0L) {
+                        "${Formatters.formatBytes(state.freeBytes)} of ${Formatters.formatBytes(state.totalBytes)}"
+                    } else {
+                        Formatters.formatBytes(state.freeBytes)
+                    },
+                    style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
+                    color = colors.primary,
+                    maxLines = 1,
+                )
+            }
+        }
     }
 }
 
@@ -399,7 +439,7 @@ private fun PinCard(
     onPinEnabledChange: (Boolean) -> Unit,
 ) {
     val colors = MaterialTheme.colorScheme
-    SettingsCard(title = "SEND PIN") {
+    SettingsCard(title = "SEND PIN", icon = Icons.Filled.Lock) {
         Row(
             modifier = Modifier.fillMaxWidth(),
             verticalAlignment = Alignment.CenterVertically,
@@ -470,7 +510,7 @@ private fun LastErrorCard(
 ) {
     val colors = MaterialTheme.colorScheme
     val error = state.lastError
-    SettingsCard(title = "LAST ERROR") {
+    SettingsCard(title = "LAST ERROR", icon = Icons.Filled.Warning) {
         Row(
             verticalAlignment = Alignment.Top,
             horizontalArrangement = Arrangement.spacedBy(10.dp),
@@ -553,14 +593,14 @@ private fun SettingRow(
                 role = Role.Button,
                 onClick = onClick,
             )
-            .padding(14.dp),
+            .padding(16.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        Column(modifier = Modifier.weight(1f)) {
+        Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
             Text(
                 text = title,
-                style = MaterialTheme.typography.titleMedium,
+                style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
                 color = colors.onSurface,
             )
             Text(
@@ -635,7 +675,7 @@ private fun LocationOption(
                 role = Role.RadioButton,
                 onClick = onClick,
             )
-            .padding(14.dp),
+            .padding(16.dp),
         verticalAlignment = Alignment.Top,
         horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
@@ -662,10 +702,10 @@ private fun LocationOption(
                     .background(colors.primary),
             )
         }
-        Column(modifier = Modifier.weight(1f)) {
+        Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
             Text(
                 text = title,
-                style = MaterialTheme.typography.titleMedium,
+                style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
                 color = colors.onSurface,
             )
             Text(
@@ -681,7 +721,7 @@ private fun LocationOption(
 private fun HotspotCard(onOpenHotspot: () -> Unit) {
     val context = LocalContext.current
     val colors = MaterialTheme.colorScheme
-    SettingsCard(title = "NO WI-FI AT HOME?") {
+    SettingsCard(title = "WI-FI & HOTSPOT", icon = Icons.Filled.Share) {
         Text(
             text = "Use a phone hotspot, or let the TV join Wi-Fi for you.",
             style = MaterialTheme.typography.titleMedium,
@@ -729,7 +769,7 @@ private fun AboutCard(
     onRequestExit: () -> Unit,
 ) {
     val colors = MaterialTheme.colorScheme
-    SettingsCard(title = "ABOUT") {
+    SettingsCard(title = "ABOUT", icon = Icons.Filled.Info) {
         Row(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(10.dp),
@@ -777,7 +817,7 @@ private fun AboutCard(
 @Composable
 private fun PrivacyCard() {
     val colors = MaterialTheme.colorScheme
-    SettingsCard(title = "PRIVACY") {
+    SettingsCard(title = "PRIVACY", icon = Icons.Filled.Check) {
         Text(
             text = "No ads. No tracking. No accounts.",
             style = MaterialTheme.typography.titleMedium,

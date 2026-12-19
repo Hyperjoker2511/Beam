@@ -3,6 +3,7 @@ package com.hyperjoker.beam.ui.screens
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -39,8 +40,10 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.FilterQuality
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -54,6 +57,8 @@ import com.hyperjoker.beam.ui.BeamUiState
 import com.hyperjoker.beam.ui.ServerStatus
 import com.hyperjoker.beam.ui.components.BeamBackground
 import com.hyperjoker.beam.ui.components.BeamChipButton
+import com.hyperjoker.beam.ui.components.BeamEmptyState
+import com.hyperjoker.beam.ui.components.BeamIconBadge
 import com.hyperjoker.beam.ui.components.BeamPill
 import com.hyperjoker.beam.ui.components.BeamProgressBar
 import com.hyperjoker.beam.ui.components.KeepScreenOn
@@ -87,11 +92,14 @@ fun ReceiveScreen(
             val horizontalMargin = (maxWidth * 0.045f).coerceIn(24.dp, 72.dp)
             val verticalMargin = (maxHeight * 0.04f).coerceIn(16.dp, 44.dp)
             val compactHeight = maxHeight < 620.dp
-            val panelWidth = (maxWidth * 0.34f).coerceIn(300.dp, 390.dp)
+            val panelWidth = (maxWidth * 0.35f).coerceIn(320.dp, 410.dp)
             val address = state.address
-            val qr by produceState<ImageBitmap?>(initialValue = null, address) {
+            val density = LocalDensity.current
+            val qrSize = if (compactHeight) 148.dp else 190.dp
+            val qrPx = with(density) { qrSize.roundToPx() }.coerceAtLeast(256)
+            val qr by produceState<ImageBitmap?>(initialValue = null, address, qrPx) {
                 value = if (address != null) {
-                    withContext(Dispatchers.Default) { QrCode.generate(address, 720) }
+                    withContext(Dispatchers.Default) { QrCode.generate(address, qrPx) }
                 } else {
                     null
                 }
@@ -102,7 +110,11 @@ fun ReceiveScreen(
                     .fillMaxSize()
                     .padding(horizontal = horizontalMargin, vertical = verticalMargin),
             ) {
-                ScreenHeader(title = "Receive mode", onBack = onBack)
+                ScreenHeader(
+                    title = "Receive mode",
+                    onBack = onBack,
+                    subtitle = "Keep this screen open while your phone sends files",
+                )
                 Spacer(Modifier.height(if (compactHeight) 10.dp else 16.dp))
 
                 Row(
@@ -115,17 +127,17 @@ fun ReceiveScreen(
                         modifier = Modifier
                             .width(panelWidth)
                             .fillMaxHeight(),
-                        shape = RoundedCornerShape(28.dp),
+                        shape = RoundedCornerShape(30.dp),
                         color = MaterialTheme.colorScheme.surfaceContainer,
                         contentColor = MaterialTheme.colorScheme.onSurface,
                         tonalElevation = 2.dp,
-                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.45f)),
+                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f)),
                     ) {
                         Column(
                             modifier = Modifier
                                 .fillMaxSize()
                                 .verticalScroll(rememberScrollState())
-                                .padding(horizontal = 18.dp, vertical = if (compactHeight) 14.dp else 18.dp),
+                                .padding(horizontal = 20.dp, vertical = if (compactHeight) 16.dp else 20.dp),
                             horizontalAlignment = Alignment.CenterHorizontally,
                             verticalArrangement = Arrangement.spacedBy(if (compactHeight) 7.dp else 10.dp),
                         ) {
@@ -139,13 +151,13 @@ fun ReceiveScreen(
                                 modifier = Modifier.fillMaxWidth(),
                             )
 
-                            val qrSize = if (compactHeight) 132.dp else 178.dp
                             Box(
                                 modifier = Modifier
                                     .size(qrSize)
-                                    .clip(RoundedCornerShape(20.dp))
+                                    .clip(RoundedCornerShape(22.dp))
                                     .background(if (qr != null) Color.White else MaterialTheme.colorScheme.surfaceContainerHighest)
-                                    .padding(8.dp),
+                                    .border(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.45f), RoundedCornerShape(22.dp))
+                                    .padding(if (qr != null) 5.dp else 8.dp),
                                 contentAlignment = Alignment.Center,
                             ) {
                                 if (qr != null) {
@@ -153,6 +165,7 @@ fun ReceiveScreen(
                                         bitmap = qr!!,
                                         contentDescription = "QR code for $address",
                                         contentScale = ContentScale.Fit,
+                                        filterQuality = FilterQuality.None,
                                         modifier = Modifier.fillMaxSize(),
                                     )
                                 } else if (state.serverStatus == ServerStatus.STARTING) {
@@ -169,8 +182,8 @@ fun ReceiveScreen(
 
                             Text(
                                 text = address ?: if (state.serverStatus == ServerStatus.FAILED) "Server is not running" else "Waiting for Wi-Fi...",
-                                style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
-                                color = MaterialTheme.colorScheme.onSurface,
+                                style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold, lineHeight = 28.sp),
+                                color = if (address != null) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant,
                                 textAlign = TextAlign.Center,
                                 maxLines = 3,
                                 overflow = TextOverflow.Ellipsis,
@@ -178,23 +191,24 @@ fun ReceiveScreen(
 
                             if (state.pinActive) {
                                 Surface(
-                                    shape = RoundedCornerShape(18.dp),
+                                    shape = RoundedCornerShape(20.dp),
                                     color = MaterialTheme.colorScheme.primaryContainer,
                                     contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
                                     modifier = Modifier.fillMaxWidth(),
                                 ) {
                                     Column(
-                                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
+                                        modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp),
                                         horizontalAlignment = Alignment.CenterHorizontally,
+                                        verticalArrangement = Arrangement.spacedBy(4.dp),
                                     ) {
                                         Row(
                                             verticalAlignment = Alignment.CenterVertically,
-                                            horizontalArrangement = Arrangement.spacedBy(6.dp),
+                                            horizontalArrangement = Arrangement.spacedBy(7.dp),
                                         ) {
                                             Icon(
                                                 imageVector = Icons.Filled.Lock,
                                                 contentDescription = null,
-                                                modifier = Modifier.size(16.dp),
+                                                modifier = Modifier.size(18.dp),
                                             )
                                             Text(
                                                 text = "PHONE PIN",
@@ -208,7 +222,7 @@ fun ReceiveScreen(
                                             text = state.pin,
                                             style = MaterialTheme.typography.headlineMedium.copy(
                                                 fontWeight = FontWeight.Bold,
-                                                letterSpacing = 6.sp,
+                                                letterSpacing = 8.sp,
                                             ),
                                         )
                                         Text(
@@ -235,13 +249,10 @@ fun ReceiveScreen(
                             )
 
                             wifiSummary?.let { summary ->
-                                Text(
+                                BeamPill(
                                     text = "Wi-Fi: $summary",
-                                    style = MaterialTheme.typography.bodySmall,
-                                    color = MaterialTheme.colorScheme.primary,
-                                    textAlign = TextAlign.Center,
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis,
+                                    containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+                                    contentColor = MaterialTheme.colorScheme.primary,
                                 )
                             }
                             Text(
@@ -278,13 +289,12 @@ fun ReceiveScreen(
                             Row(
                                 modifier = Modifier.fillMaxWidth(),
                                 verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(10.dp),
+                                horizontalArrangement = Arrangement.spacedBy(12.dp),
                             ) {
-                                Icon(
-                                    imageVector = Icons.Filled.Notifications,
-                                    contentDescription = null,
-                                    tint = MaterialTheme.colorScheme.primary,
-                                    modifier = Modifier.size(22.dp),
+                                BeamIconBadge(
+                                    icon = Icons.Filled.Notifications,
+                                    size = 44.dp,
+                                    iconSize = 23.dp,
                                 )
                                 Column(modifier = Modifier.weight(1f)) {
                                     Text(
@@ -306,18 +316,12 @@ fun ReceiveScreen(
                             Spacer(Modifier.height(10.dp))
 
                             if (state.activeUploads.isEmpty() && state.files.isEmpty()) {
-                                Box(
+                                BeamEmptyState(
+                                    icon = Icons.Filled.Notifications,
+                                    title = "Waiting for your phone",
+                                    message = "Keep the phone page open, then send a photo, video, file or note. New items show up here right away.",
                                     modifier = Modifier.fillMaxSize(),
-                                    contentAlignment = Alignment.Center,
-                                ) {
-                                    Text(
-                                        text = "Waiting for files. Keep the phone page open, then send a photo, video, file or note.",
-                                        style = MaterialTheme.typography.bodyLarge,
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                        textAlign = TextAlign.Center,
-                                        modifier = Modifier.padding(horizontal = 24.dp),
-                                    )
-                                }
+                                )
                             } else {
                                 LazyColumn(
                                     modifier = Modifier.fillMaxSize(),
@@ -346,16 +350,17 @@ private fun ActiveUploadRow(upload: UploadProgress, index: Int) {
     val fraction = if (upload.sizeBytes > 0L) upload.offset.toFloat() / upload.sizeBytes.toFloat() else 1f
     val paused = upload.speedBytesPerSecond <= 0.0 && upload.offset < upload.sizeBytes
     Surface(
-        shape = RoundedCornerShape(18.dp),
+        shape = RoundedCornerShape(20.dp),
         color = colors.surfaceContainerHigh,
         contentColor = colors.onSurface,
+        border = BorderStroke(1.dp, colors.primary.copy(alpha = 0.32f)),
         modifier = Modifier
             .fillMaxWidth()
             .beamItemAppear(index),
     ) {
         Column(
-            modifier = Modifier.padding(12.dp),
-            verticalArrangement = Arrangement.spacedBy(5.dp),
+            modifier = Modifier.padding(horizontal = 14.dp, vertical = 12.dp),
+            verticalArrangement = Arrangement.spacedBy(7.dp),
         ) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
@@ -397,22 +402,23 @@ private fun ArrivalRow(file: BeamFile, index: Int, isNewest: Boolean) {
     val colors = MaterialTheme.colorScheme
     val thumbnail by rememberThumbnail(file)
     Surface(
-        shape = RoundedCornerShape(18.dp),
+        shape = RoundedCornerShape(20.dp),
         color = colors.surfaceContainerHigh,
         contentColor = colors.onSurface,
+        border = BorderStroke(1.dp, colors.outlineVariant.copy(alpha = 0.35f)),
         modifier = Modifier
             .fillMaxWidth()
             .beamItemAppear(index),
     ) {
         Row(
-            modifier = Modifier.padding(9.dp),
+            modifier = Modifier.padding(10.dp),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(11.dp),
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             Box(
                 modifier = Modifier
-                    .size(width = 78.dp, height = 52.dp)
-                    .clip(RoundedCornerShape(12.dp))
+                    .size(width = 88.dp, height = 58.dp)
+                    .clip(RoundedCornerShape(14.dp))
                     .background(colors.surfaceContainerLowest),
                 contentAlignment = Alignment.Center,
             ) {

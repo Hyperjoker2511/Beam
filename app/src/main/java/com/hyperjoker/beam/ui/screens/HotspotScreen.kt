@@ -247,7 +247,11 @@ fun HotspotScreen(
                     .fillMaxSize()
                     .padding(horizontal = horizontalMargin, vertical = verticalMargin),
             ) {
-                ScreenHeader(title = "Hotspot / Wi-Fi", onBack = onBack)
+                ScreenHeader(
+                    title = "Hotspot / Wi-Fi",
+                    onBack = onBack,
+                    subtitle = "Check the network, join Wi-Fi or share a hotspot",
+                )
                 Spacer(Modifier.height(if (compactHeight) 10.dp else 14.dp))
 
                 if (wifi.connected) {
@@ -302,16 +306,16 @@ fun HotspotScreen(
                         modifier = Modifier
                             .weight(1.15f)
                             .fillMaxHeight(),
-                        shape = RoundedCornerShape(26.dp),
+                        shape = RoundedCornerShape(28.dp),
                         color = MaterialTheme.colorScheme.surfaceContainer,
                         contentColor = MaterialTheme.colorScheme.onSurface,
                         tonalElevation = 2.dp,
-                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.45f)),
+                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f)),
                     ) {
                         Column(
                             modifier = Modifier
                                 .fillMaxSize()
-                                .padding(horizontal = 16.dp, vertical = if (compactHeight) 12.dp else 16.dp),
+                                .padding(horizontal = 18.dp, vertical = if (compactHeight) 14.dp else 18.dp),
                             verticalArrangement = Arrangement.spacedBy(8.dp),
                         ) {
                             Row(

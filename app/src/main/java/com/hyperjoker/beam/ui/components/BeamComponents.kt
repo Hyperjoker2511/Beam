@@ -73,7 +73,8 @@ fun BeamBackground(
             ),
         )
     }
-    val glow = remember(colors.primary) { colors.primary.copy(alpha = 0.07f) }
+    val glow = remember(colors.primary) { colors.primary.copy(alpha = 0.12f) }
+    val glowSoft = remember(colors.secondary) { colors.secondary.copy(alpha = 0.07f) }
     Box(
         modifier = modifier
             .fillMaxSize()
@@ -83,6 +84,13 @@ fun BeamBackground(
                     colors = listOf(glow, Color.Transparent),
                     center = Offset(1400f, 0f),
                     radius = 1700f,
+                ),
+            )
+            .background(
+                Brush.radialGradient(
+                    colors = listOf(glowSoft, Color.Transparent),
+                    center = Offset(0f, 1200f),
+                    radius = 1500f,
                 ),
             ),
         content = content,
@@ -160,16 +168,16 @@ fun BeamChipButton(
                 role = Role.Button,
                 onClick = onClick,
             )
-            .padding(horizontal = 18.dp, vertical = 10.dp),
+            .padding(horizontal = 20.dp, vertical = 11.dp),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        horizontalArrangement = Arrangement.spacedBy(9.dp),
     ) {
         if (icon != null) {
             Icon(
                 imageVector = icon,
                 contentDescription = null,
                 tint = contentColor,
-                modifier = Modifier.size(20.dp),
+                modifier = Modifier.size(22.dp),
             )
         }
         Text(
@@ -242,15 +250,15 @@ fun RailButton(
                 role = Role.Tab,
                 onClick = onClick,
             )
-            .padding(vertical = 9.dp),
+            .padding(vertical = 10.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(2.dp),
+        verticalArrangement = Arrangement.spacedBy(3.dp),
     ) {
         Icon(
             imageVector = icon,
             contentDescription = null,
             tint = content,
-            modifier = Modifier.size(26.dp),
+            modifier = Modifier.size(28.dp),
         )
         Text(
             text = label,
@@ -267,6 +275,7 @@ fun ScreenHeader(
     title: String,
     onBack: () -> Unit,
     modifier: Modifier = Modifier,
+    subtitle: String? = null,
     backFocusRequester: FocusRequester? = null,
 ) {
     Row(
@@ -280,13 +289,91 @@ fun ScreenHeader(
             icon = Icons.AutoMirrored.Filled.ArrowBack,
             focusRequester = backFocusRequester,
         )
+        Column(verticalArrangement = Arrangement.spacedBy(1.dp)) {
+            Text(
+                text = title,
+                style = MaterialTheme.typography.headlineLarge,
+                color = MaterialTheme.colorScheme.onBackground,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+            if (!subtitle.isNullOrBlank()) {
+                Text(
+                    text = subtitle,
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
+        }
+    }
+}
+
+/** Rounded icon tile used in settings groups, empty states and status panels. */
+@Composable
+fun BeamIconBadge(
+    icon: androidx.compose.ui.graphics.vector.ImageVector,
+    modifier: Modifier = Modifier,
+    size: androidx.compose.ui.unit.Dp = 42.dp,
+    iconSize: androidx.compose.ui.unit.Dp = 24.dp,
+    containerColor: Color = MaterialTheme.colorScheme.primaryContainer,
+    contentColor: Color = MaterialTheme.colorScheme.onPrimaryContainer,
+) {
+    Box(
+        modifier = modifier
+            .size(size)
+            .clip(RoundedCornerShape(size * 0.32f))
+            .background(containerColor),
+        contentAlignment = Alignment.Center,
+    ) {
+        Icon(
+            imageVector = icon,
+            contentDescription = null,
+            tint = contentColor,
+            modifier = Modifier.size(iconSize),
+        )
+    }
+}
+
+/** Centered empty or waiting state with a clear icon, title and helpful text. */
+@Composable
+fun BeamEmptyState(
+    icon: androidx.compose.ui.graphics.vector.ImageVector,
+    title: String,
+    message: String,
+    modifier: Modifier = Modifier,
+    iconContainerColor: Color = MaterialTheme.colorScheme.primaryContainer,
+    iconColor: Color = MaterialTheme.colorScheme.onPrimaryContainer,
+    content: @Composable androidx.compose.foundation.layout.ColumnScope.() -> Unit = {},
+) {
+    val colors = MaterialTheme.colorScheme
+    Column(
+        modifier = modifier.padding(horizontal = 18.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(10.dp, Alignment.CenterVertically),
+    ) {
+        BeamIconBadge(
+            icon = icon,
+            size = 76.dp,
+            iconSize = 38.dp,
+            containerColor = iconContainerColor,
+            contentColor = iconColor,
+        )
         Text(
             text = title,
-            style = MaterialTheme.typography.headlineLarge,
-            color = MaterialTheme.colorScheme.onBackground,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
+            style = MaterialTheme.typography.headlineSmall.copy(fontWeight = FontWeight.Bold),
+            color = colors.onSurface,
+            textAlign = TextAlign.Center,
         )
+        Text(
+            text = message,
+            style = MaterialTheme.typography.bodyLarge,
+            color = colors.onSurfaceVariant,
+            textAlign = TextAlign.Center,
+            modifier = Modifier.widthIn(max = 520.dp),
+        )
+        content()
     }
 }
 

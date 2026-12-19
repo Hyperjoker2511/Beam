@@ -5,7 +5,7 @@
 Send photos, videos and files from your phone to your Android TV over your Wi-Fi. No app is needed on the phone. No ads, no tracking, no accounts.
 
 - **Owner:** GitHub user [Hyperjoker2511](https://github.com/Hyperjoker2511)
-- **Package:** `com.hyperjoker.beam` — version 1.1.1 (versionCode 3), minSdk 26, targetSdk 36
+- **Package:** `com.hyperjoker.beam` — version 1.1.2 (versionCode 4), minSdk 26, targetSdk 36
 - **License:** MIT (see [`LICENSE`](LICENSE))
 
 Beam runs a small web server on the TV. The TV shows a link and a QR code. Open the link on your phone, pick your files, and tap Send. The page works without internet: its CSS and JavaScript are inside the APK. No CDN, no web fonts, no external requests.
@@ -230,6 +230,8 @@ The server and file naming logic are plain Kotlin. They do not import Android cl
 Beam is MIT licensed. It uses Kotlin, Jetpack Compose, Material 3, AndroidX Core / Activity / Lifecycle, AndroidX Media3 ExoPlayer and ZXing Core under the Apache License 2.0. JUnit is used for tests under the Eclipse Public License 1.0. The app has a plain-text **Open-source licenses** screen in Settings.
 
 ## Status
+
+**1.1.2** — UI polish pass across the TV app and phone page: a cleaner home with clear Send steps, larger TV-readable type, nicer file and device cards, helpful empty states, settings grouped with icons, richer viewer overlays, and a refreshed offline phone page with a three-step strip.
 
 **1.1.1** — makes the home QR larger and sharper with the address beside it, adds smooth Material 3 screen motion, focus highlight pulses and list item animations, and fixes Wi-Fi detection with ConnectivityManager so a connected TV box shows its network and starts the server without asking for a password.
 
