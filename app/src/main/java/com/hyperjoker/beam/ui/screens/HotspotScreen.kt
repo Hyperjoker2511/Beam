@@ -50,11 +50,11 @@ import androidx.compose.material.icons.filled.Notifications
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Share
 import androidx.compose.material.icons.filled.Warning
-import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.Icon
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
-import androidx.compose.material3.Text
+import androidx.tv.material3.Icon
+import androidx.tv.material3.MaterialTheme
+import com.hyperjoker.beam.ui.components.BeamSpinner
+import com.hyperjoker.beam.ui.components.BeamSurface
+import androidx.tv.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -88,7 +88,6 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import com.hyperjoker.beam.data.BeamFile
 import com.hyperjoker.beam.storage.UploadProgress
 import com.hyperjoker.beam.ui.BeamUiState
-import com.hyperjoker.beam.ui.components.BeamBackground
 import com.hyperjoker.beam.ui.components.BeamDialog
 import com.hyperjoker.beam.ui.components.BeamIconBadge
 import com.hyperjoker.beam.ui.components.BeamPill
@@ -300,16 +299,11 @@ fun HotspotScreen(
 
     BackHandler(enabled = step > 0 || usePhoneHotspot) { handleBack() }
 
-    BeamBackground(modifier = modifier) {
-        BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
-            val horizontalMargin = (maxWidth * 0.045f).coerceIn(24.dp, 72.dp)
-            val verticalMargin = (maxHeight * 0.04f).coerceIn(16.dp, 42.dp)
+    BoxWithConstraints(modifier = modifier.fillMaxSize()) {
             val compactHeight = maxHeight < 640.dp
 
             Column(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .padding(horizontal = horizontalMargin, vertical = verticalMargin),
+                modifier = Modifier.fillMaxSize(),
             ) {
                 ScreenHeader(
                     title = "Share by hotspot",
@@ -481,22 +475,22 @@ private fun WizardStepper(
             val done = index < currentStep
             val container = when {
                 active -> colors.primaryContainer
-                done -> colors.surfaceContainerHigh
-                else -> colors.surfaceContainer
+                done -> colors.surfaceVariant
+                else -> colors.surfaceVariant
             }
             val content = when {
                 active -> colors.onPrimaryContainer
                 done -> colors.onSurface
                 else -> colors.onSurfaceVariant
             }
-            Surface(
+            BeamSurface(
                 modifier = Modifier.weight(1f),
                 shape = RoundedCornerShape(18.dp),
                 color = container,
                 contentColor = content,
                 border = BorderStroke(
                     width = if (active) 2.dp else 1.dp,
-                    color = if (active) colors.primary else colors.outlineVariant.copy(alpha = 0.45f),
+                    color = if (active) colors.primary else colors.borderVariant.copy(alpha = 0.45f),
                 ),
             ) {
                 Row(
@@ -512,7 +506,7 @@ private fun WizardStepper(
                                 when {
                                     active -> colors.primary
                                     done -> colors.primaryContainer
-                                    else -> colors.surfaceContainerHighest
+                                    else -> colors.surfaceVariant
                                 },
                             ),
                         contentAlignment = Alignment.Center,
@@ -586,13 +580,13 @@ private fun StepTurnOn(
         }
     }
 
-    Surface(
+    BeamSurface(
         modifier = modifier,
         shape = RoundedCornerShape(30.dp),
-        color = colors.surfaceContainer,
+        color = colors.surfaceVariant,
         contentColor = colors.onSurface,
         tonalElevation = 2.dp,
-        border = BorderStroke(1.dp, colors.outlineVariant.copy(alpha = 0.5f)),
+        border = BorderStroke(1.dp, colors.borderVariant.copy(alpha = 0.5f)),
     ) {
         if (usePhoneHotspot) {
             PhoneHotspotPanel(
@@ -675,19 +669,19 @@ private fun StepTurnOn(
                         modifier = Modifier.widthIn(max = 680.dp),
                     )
 
-                    Surface(
+                    BeamSurface(
                         modifier = Modifier
                             .widthIn(max = 660.dp)
                             .fillMaxWidth(),
                         shape = RoundedCornerShape(22.dp),
-                        color = colors.surfaceContainerHigh,
+                        color = colors.surfaceVariant,
                         contentColor = colors.onSurface,
                         border = BorderStroke(
                             width = 1.dp,
                             color = when {
                                 statusError -> colors.error.copy(alpha = 0.55f)
                                 hotspotReady -> colors.primary.copy(alpha = 0.55f)
-                                else -> colors.outlineVariant.copy(alpha = 0.45f)
+                                else -> colors.borderVariant.copy(alpha = 0.45f)
                             },
                         ),
                     ) {
@@ -704,13 +698,13 @@ private fun StepTurnOn(
                                         when {
                                             statusError -> colors.errorContainer
                                             hotspotReady -> colors.primaryContainer
-                                            else -> colors.surfaceContainerHighest
+                                            else -> colors.surfaceVariant
                                         },
                                     ),
                                 contentAlignment = Alignment.Center,
                             ) {
                                 when {
-                                    wifi.hotspotStarting -> CircularProgressIndicator(
+                                    wifi.hotspotStarting -> BeamSpinner(
                                         modifier = Modifier.size(22.dp),
                                         strokeWidth = 2.5.dp,
                                         color = colors.primary,
@@ -819,7 +813,6 @@ private fun StepTurnOn(
                 }
             }
         }
-    }
 }
 
 @Composable
@@ -914,17 +907,17 @@ private fun PhoneHotspotPanel(
                 color = colors.onSurfaceVariant,
             )
 
-            Surface(
+            BeamSurface(
                 modifier = Modifier.fillMaxWidth(),
                 shape = RoundedCornerShape(22.dp),
-                color = colors.surfaceContainerHigh,
+                color = colors.surfaceVariant,
                 contentColor = colors.onSurface,
                 border = BorderStroke(
                     width = 1.dp,
                     color = when {
                         statusError -> colors.error.copy(alpha = 0.55f)
                         wifi.connected -> colors.primary.copy(alpha = 0.55f)
-                        else -> colors.outlineVariant.copy(alpha = 0.45f)
+                        else -> colors.borderVariant.copy(alpha = 0.45f)
                     },
                 ),
             ) {
@@ -934,7 +927,7 @@ private fun PhoneHotspotPanel(
                     horizontalArrangement = Arrangement.spacedBy(13.dp),
                 ) {
                     when {
-                        wifi.phase == WifiPhase.SCANNING || wifi.phase == WifiPhase.JOINING -> CircularProgressIndicator(
+                        wifi.phase == WifiPhase.SCANNING || wifi.phase == WifiPhase.JOINING -> BeamSpinner(
                             modifier = Modifier.size(24.dp),
                             strokeWidth = 2.5.dp,
                             color = colors.primary,
@@ -1021,11 +1014,11 @@ private fun PhoneHotspotPanel(
                     )
                 }
             } else if (wifi.phase == WifiPhase.IDLE && wifi.message.isNullOrBlank()) {
-                Surface(
+                BeamSurface(
                     modifier = Modifier.fillMaxWidth(),
                     shape = RoundedCornerShape(20.dp),
-                    color = colors.surfaceContainerHigh,
-                    border = BorderStroke(1.dp, colors.outlineVariant.copy(alpha = 0.4f)),
+                    color = colors.surfaceVariant,
+                    border = BorderStroke(1.dp, colors.borderVariant.copy(alpha = 0.4f)),
                 ) {
                     Text(
                         text = "No hotspots listed yet. Turn on the phone hotspot, then tap Scan for hotspots.",
@@ -1077,13 +1070,13 @@ private fun StepConnect(
         runCatching { primaryFocus.requestFocus() }
     }
 
-    Surface(
+    BeamSurface(
         modifier = modifier,
         shape = RoundedCornerShape(30.dp),
-        color = colors.surfaceContainer,
+        color = colors.surfaceVariant,
         contentColor = colors.onSurface,
         tonalElevation = 2.dp,
-        border = BorderStroke(1.dp, colors.outlineVariant.copy(alpha = 0.5f)),
+        border = BorderStroke(1.dp, colors.borderVariant.copy(alpha = 0.5f)),
     ) {
         Box(
             modifier = Modifier
@@ -1124,10 +1117,10 @@ private fun StepConnect(
                         modifier = Modifier
                             .size(qrSize)
                             .clip(RoundedCornerShape(24.dp))
-                            .background(if (qr != null) Color.White else colors.surfaceContainerHighest)
+                            .background(if (qr != null) Color.White else colors.surfaceVariant)
                             .border(
                                 width = 1.dp,
-                                color = colors.outlineVariant.copy(alpha = 0.45f),
+                                color = colors.borderVariant.copy(alpha = 0.45f),
                                 shape = RoundedCornerShape(24.dp),
                             )
                             .padding(if (qr != null) 8.dp else 14.dp),
@@ -1147,7 +1140,7 @@ private fun StepConnect(
                                 horizontalAlignment = Alignment.CenterHorizontally,
                                 verticalArrangement = Arrangement.spacedBy(10.dp),
                             ) {
-                                CircularProgressIndicator(
+                                BeamSpinner(
                                     modifier = Modifier.size(28.dp),
                                     strokeWidth = 3.dp,
                                     color = colors.primary,
@@ -1167,7 +1160,7 @@ private fun StepConnect(
                         verticalArrangement = Arrangement.spacedBy(if (compactHeight) 8.dp else 10.dp),
                     ) {
                         if (hasCredentials) {
-                            Surface(
+                            BeamSurface(
                                 modifier = Modifier.fillMaxWidth(),
                                 shape = RoundedCornerShape(20.dp),
                                 color = colors.primaryContainer,
@@ -1205,7 +1198,7 @@ private fun StepConnect(
                                 }
                             }
                         } else if (phoneHotspotReady) {
-                            Surface(
+                            BeamSurface(
                                 modifier = Modifier.fillMaxWidth(),
                                 shape = RoundedCornerShape(20.dp),
                                 color = colors.primaryContainer,
@@ -1235,7 +1228,7 @@ private fun StepConnect(
                                 }
                             }
                         } else {
-                            Surface(
+                            BeamSurface(
                                 modifier = Modifier.fillMaxWidth(),
                                 shape = RoundedCornerShape(20.dp),
                                 color = colors.errorContainer,
@@ -1275,14 +1268,14 @@ private fun StepConnect(
                             ),
                             color = colors.primary,
                         )
-                        Surface(
+                        BeamSurface(
                             modifier = Modifier.fillMaxWidth(),
                             shape = RoundedCornerShape(18.dp),
-                            color = colors.surfaceContainerHigh,
+                            color = colors.surfaceVariant,
                             contentColor = colors.onSurface,
                             border = BorderStroke(
                                 width = 1.dp,
-                                color = if (address != null) colors.primary.copy(alpha = 0.45f) else colors.outlineVariant.copy(alpha = 0.45f),
+                                color = if (address != null) colors.primary.copy(alpha = 0.45f) else colors.borderVariant.copy(alpha = 0.45f),
                             ),
                         ) {
                             Text(
@@ -1362,10 +1355,10 @@ private fun StepWait(
         runCatching { primaryFocus.requestFocus() }
     }
 
-    Surface(
+    BeamSurface(
         modifier = modifier,
         shape = RoundedCornerShape(30.dp),
-        color = colors.surfaceContainer,
+        color = colors.surfaceVariant,
         contentColor = colors.onSurface,
         tonalElevation = 2.dp,
         border = BorderStroke(
@@ -1373,7 +1366,7 @@ private fun StepWait(
             color = when (stage) {
                 "done" -> colors.primary.copy(alpha = 0.6f)
                 "interrupted" -> colors.tertiary.copy(alpha = 0.55f)
-                else -> colors.outlineVariant.copy(alpha = 0.5f)
+                else -> colors.borderVariant.copy(alpha = 0.5f)
             },
         ),
     ) {
@@ -1434,12 +1427,12 @@ private fun StepWait(
                             }
                             val paused = upload.speedBytesPerSecond <= 0.0 && upload.offset < upload.sizeBytes
                             val percent = (fraction.coerceIn(0f, 1f) * 100f).toInt()
-                            Surface(
+                            BeamSurface(
                                 modifier = Modifier
                                     .widthIn(max = 840.dp)
                                     .fillMaxWidth(),
                                 shape = RoundedCornerShape(22.dp),
-                                color = colors.surfaceContainerHigh,
+                                color = colors.surfaceVariant,
                                 contentColor = colors.onSurface,
                                 border = BorderStroke(1.dp, colors.primary.copy(alpha = 0.35f)),
                             ) {
@@ -1542,12 +1535,12 @@ private fun StepWait(
                         )
                         val received = doneFile
                         if (received != null) {
-                            Surface(
+                            BeamSurface(
                                 modifier = Modifier
                                     .widthIn(max = 780.dp)
                                     .fillMaxWidth(),
                                 shape = RoundedCornerShape(24.dp),
-                                color = colors.surfaceContainerHigh,
+                                color = colors.surfaceVariant,
                                 contentColor = colors.onSurface,
                                 border = BorderStroke(1.dp, colors.primary.copy(alpha = 0.45f)),
                             ) {
@@ -1701,7 +1694,7 @@ private fun StepWait(
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.spacedBy(10.dp),
                         ) {
-                            CircularProgressIndicator(
+                            BeamSpinner(
                                 modifier = Modifier.size(22.dp),
                                 strokeWidth = 2.5.dp,
                                 color = colors.primary,
@@ -1712,13 +1705,13 @@ private fun StepWait(
                                 color = colors.primary,
                             )
                         }
-                        Surface(
+                        BeamSurface(
                             modifier = Modifier
                                 .widthIn(max = 660.dp)
                                 .fillMaxWidth(),
                             shape = RoundedCornerShape(20.dp),
-                            color = colors.surfaceContainerHigh,
-                            border = BorderStroke(1.dp, colors.outlineVariant.copy(alpha = 0.4f)),
+                            color = colors.surfaceVariant,
+                            border = BorderStroke(1.dp, colors.borderVariant.copy(alpha = 0.4f)),
                         ) {
                             Text(
                                 text = "Phone tip: stay on the TV hotspot and keep the Beam page open while the file sends.",
@@ -1773,10 +1766,10 @@ private fun WizardButton(
     val shape = RoundedCornerShape(22.dp)
     val container by animateColorAsState(
         targetValue = when {
-            !enabled -> colors.surfaceContainerHigh.copy(alpha = 0.55f)
+            !enabled -> colors.surfaceVariant.copy(alpha = 0.55f)
             emphasized -> colors.primary
             focused -> colors.primaryContainer
-            else -> colors.surfaceContainerHigh
+            else -> colors.surfaceVariant
         },
         label = "wizardButtonContainer",
     )
@@ -1787,10 +1780,10 @@ private fun WizardButton(
         else -> colors.onSurface
     }
     val borderColor = when {
-        !enabled -> colors.outlineVariant.copy(alpha = 0.35f)
+        !enabled -> colors.borderVariant.copy(alpha = 0.35f)
         emphasized -> colors.primary.copy(alpha = if (focused) 0.6f + 0.4f * pulse else 0.92f)
         focused -> colors.primary
-        else -> colors.outlineVariant.copy(alpha = 0.55f)
+        else -> colors.borderVariant.copy(alpha = 0.55f)
     }
 
     Row(
@@ -1822,7 +1815,7 @@ private fun WizardButton(
         horizontalArrangement = Arrangement.Center,
     ) {
         if (loading) {
-            CircularProgressIndicator(
+            BeamSpinner(
                 modifier = Modifier.size(24.dp),
                 strokeWidth = 2.5.dp,
                 color = content,
@@ -1872,7 +1865,7 @@ private fun WizardNetworkRow(
     )
     val shape = RoundedCornerShape(20.dp)
     val container by animateColorAsState(
-        targetValue = if (focused) colors.primaryContainer else colors.surfaceContainerHigh,
+        targetValue = if (focused) colors.primaryContainer else colors.surfaceVariant,
         label = "networkRowContainer",
     )
     val titleColor = if (focused) colors.onPrimaryContainer else colors.onSurface
@@ -1890,7 +1883,7 @@ private fun WizardNetworkRow(
             .background(container)
             .border(
                 width = if (focused) 2.dp else 1.dp,
-                color = if (focused) colors.primary.copy(alpha = 0.58f + 0.42f * pulse) else colors.outlineVariant.copy(alpha = 0.42f),
+                color = if (focused) colors.primary.copy(alpha = 0.58f + 0.42f * pulse) else colors.borderVariant.copy(alpha = 0.42f),
                 shape = shape,
             )
             .clickable(

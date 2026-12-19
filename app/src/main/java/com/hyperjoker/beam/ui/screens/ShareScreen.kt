@@ -1,18 +1,17 @@
 package com.hyperjoker.beam.ui.screens
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -20,24 +19,33 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
+import androidx.compose.foundation.lazy.grid.itemsIndexed as gridItemsIndexed
 import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.Send
+import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Warning
-import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.Icon
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.FilterQuality
 import androidx.compose.ui.graphics.ImageBitmap
@@ -48,268 +56,523 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.tv.material3.Card
+import androidx.tv.material3.CardDefaults
+import androidx.tv.material3.Icon
+import androidx.tv.material3.MaterialTheme
+import androidx.tv.material3.Text
+import com.hyperjoker.beam.core.FileKind
+import com.hyperjoker.beam.core.FileNames
 import com.hyperjoker.beam.data.BeamFile
 import com.hyperjoker.beam.ui.BeamUiState
-import com.hyperjoker.beam.ui.components.BeamBackground
 import com.hyperjoker.beam.ui.components.BeamChipButton
 import com.hyperjoker.beam.ui.components.BeamEmptyState
 import com.hyperjoker.beam.ui.components.BeamIconBadge
 import com.hyperjoker.beam.ui.components.BeamPill
+import com.hyperjoker.beam.ui.components.BeamSpinner
+import com.hyperjoker.beam.ui.components.BeamSurface
 import com.hyperjoker.beam.ui.components.KeepScreenOn
-import com.hyperjoker.beam.ui.components.ScreenHeader
+import com.hyperjoker.beam.ui.components.TvPageHeader
 import com.hyperjoker.beam.ui.components.beamItemAppear
+import com.hyperjoker.beam.ui.util.rememberThumbnail
 import com.hyperjoker.beam.util.Formatters
 import com.hyperjoker.beam.util.QrCode
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
+import java.util.Locale
 
 /**
- * "Send to device": a receive page on the local server with a QR code, a
- * short link that ends in a 4-digit code, and the shared file list.
+ * "Send to device": pick files on the TV, then share a link with a QR code
+ * and a 4-digit download code with a phone, tablet or PC on the same network.
  */
 @Composable
 fun ShareScreen(
     state: BeamUiState,
     onBack: () -> Unit,
+    onCreateShare: (List<String>) -> Unit,
+    onOpenInbox: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     KeepScreenOn()
     val code = state.shareCode
     val shared = state.files.filter { it.id in state.shareFileIds }
-    val downloadUrl = if (code != null && state.address != null) "${state.address}/d/$code" else null
+    val hasShare = code != null && shared.isNotEmpty()
+    var picking by remember { mutableStateOf(false) }
+    var selectedIds by remember { mutableStateOf<Set<String>>(emptySet()) }
+    val pickerMode = picking || !hasShare
+    val firstFocus = remember { FocusRequester() }
 
-    BeamBackground(modifier = modifier) {
-        BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
-            val horizontalMargin = (maxWidth * 0.045f).coerceIn(24.dp, 72.dp)
-            val verticalMargin = (maxHeight * 0.04f).coerceIn(16.dp, 44.dp)
-            val compactHeight = maxHeight < 620.dp
-            val panelWidth = (maxWidth * 0.38f).coerceIn(330.dp, 430.dp)
-            val density = LocalDensity.current
-            val qrSize = if (compactHeight) 148.dp else 190.dp
-            val qrPx = with(density) { qrSize.roundToPx() }.coerceAtLeast(256)
-            val qr by produceState<ImageBitmap?>(initialValue = null, downloadUrl, qrPx) {
-                value = if (downloadUrl != null) {
-                    withContext(Dispatchers.Default) { QrCode.generate(downloadUrl, qrPx) }
-                } else {
-                    null
+    BackHandler(enabled = pickerMode && hasShare) { picking = false }
+
+    LaunchedEffect(pickerMode, hasShare, state.files.isNotEmpty()) {
+        delay(220)
+        runCatching { firstFocus.requestFocus() }
+    }
+
+    Box(modifier = modifier.fillMaxSize()) {
+        if (pickerMode) {
+            SendPicker(
+                state = state,
+                selectedIds = selectedIds,
+                firstFocus = firstFocus,
+                onToggle = { id ->
+                    selectedIds = if (id in selectedIds) selectedIds - id else selectedIds + id
+                },
+                onSelectAll = {
+                    selectedIds = if (selectedIds.size == state.files.size) {
+                        emptySet()
+                    } else {
+                        state.files.map { it.id }.toSet()
+                    }
+                },
+                onCreateLink = {
+                    picking = false
+                    onCreateShare(selectedIds.toList())
+                },
+                onOpenInbox = onOpenInbox,
+            )
+        } else {
+            SendLinkPage(
+                code = code.orEmpty(),
+                shared = shared,
+                address = state.address,
+                firstFocus = firstFocus,
+                onChooseOtherFiles = {
+                    selectedIds = state.shareFileIds.toSet()
+                    picking = true
+                },
+            )
+        }
+    }
+}
+
+@Composable
+private fun SendPicker(
+    state: BeamUiState,
+    selectedIds: Set<String>,
+    firstFocus: FocusRequester,
+    onToggle: (String) -> Unit,
+    onSelectAll: () -> Unit,
+    onCreateLink: () -> Unit,
+    onOpenInbox: () -> Unit,
+) {
+    val colors = MaterialTheme.colorScheme
+    Column(modifier = Modifier.fillMaxSize()) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            TvPageHeader(
+                title = "Send to device",
+                subtitle = "Pick files on the TV, then open the link on a phone or PC",
+                modifier = Modifier.weight(1f),
+            )
+            if (state.files.isNotEmpty()) {
+                BeamPill(
+                    text = if (selectedIds.isEmpty()) "No files picked" else "${selectedIds.size} picked",
+                    containerColor = if (selectedIds.isEmpty()) colors.surfaceVariant else colors.primaryContainer,
+                    contentColor = if (selectedIds.isEmpty()) colors.onSurfaceVariant else colors.onPrimaryContainer,
+                )
+            }
+        }
+        Spacer(Modifier.height(10.dp))
+
+        if (state.files.isEmpty()) {
+            BeamSurface(
+                modifier = Modifier.fillMaxSize(),
+                shape = RoundedCornerShape(26.dp),
+                color = colors.surfaceVariant.copy(alpha = 0.55f),
+                contentColor = colors.onSurface,
+                border = BorderStroke(1.dp, colors.borderVariant.copy(alpha = 0.6f)),
+            ) {
+                BeamEmptyState(
+                    icon = Icons.AutoMirrored.Filled.Send,
+                    title = "No files to send yet",
+                    message = "Send a file from your phone to the TV first, then come back here to share it with another device.",
+                    modifier = Modifier.fillMaxSize(),
+                ) {
+                    BeamChipButton(
+                        text = "Open Inbox",
+                        onClick = onOpenInbox,
+                        emphasized = true,
+                        focusRequester = firstFocus,
+                    )
                 }
             }
+            return@Column
+        }
 
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            BeamChipButton(
+                text = if (selectedIds.size == state.files.size && state.files.isNotEmpty()) "Select none" else "Select all",
+                onClick = onSelectAll,
+                compact = true,
+            )
+            Spacer(Modifier.weight(1f))
+            BeamChipButton(
+                text = if (selectedIds.isEmpty()) "Create link" else "Create link (${selectedIds.size})",
+                onClick = onCreateLink,
+                icon = Icons.AutoMirrored.Filled.Send,
+                enabled = selectedIds.isNotEmpty(),
+                emphasized = true,
+                compact = true,
+            )
+        }
+        Spacer(Modifier.height(8.dp))
+
+        LazyVerticalGrid(
+            columns = GridCells.Adaptive(minSize = 140.dp),
+            modifier = Modifier.fillMaxSize(),
+            contentPadding = PaddingValues(top = 2.dp, bottom = 14.dp, start = 2.dp, end = 2.dp),
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            gridItemsIndexed(
+                items = state.files,
+                key = { _, file -> file.id },
+            ) { index, file ->
+                val selected = file.id in selectedIds
+                PickerFileCard(
+                    file = file,
+                    index = index,
+                    selected = selected,
+                    onClick = { onToggle(file.id) },
+                    focusRequester = if (index == 0) firstFocus else null,
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun PickerFileCard(
+    file: BeamFile,
+    index: Int,
+    selected: Boolean,
+    onClick: () -> Unit,
+    focusRequester: FocusRequester?,
+) {
+    val colors = MaterialTheme.colorScheme
+    val interactionSource = remember { MutableInteractionSource() }
+    val thumbnail by rememberThumbnail(file)
+
+    Card(
+        onClick = onClick,
+        modifier = Modifier
+            .beamItemAppear(index)
+            .then(if (focusRequester != null) Modifier.focusRequester(focusRequester) else Modifier),
+        colors = CardDefaults.colors(
+            containerColor = if (selected) colors.primaryContainer else colors.surfaceVariant,
+            contentColor = if (selected) colors.onPrimaryContainer else colors.onSurface,
+            focusedContainerColor = if (selected) colors.primaryContainer else colors.surfaceVariant,
+            focusedContentColor = if (selected) colors.onPrimaryContainer else colors.onSurface,
+        ),
+        scale = CardDefaults.scale(focusedScale = 1.04f),
+        interactionSource = interactionSource,
+    ) {
+        Box(modifier = Modifier.fillMaxWidth()) {
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .aspectRatio(16f / 9f)
+                    .background(colors.background),
+                contentAlignment = Alignment.Center,
+            ) {
+                val bitmap = thumbnail
+                if (bitmap != null && (file.kind == FileKind.IMAGE || file.kind == FileKind.VIDEO)) {
+                    Image(
+                        bitmap = bitmap,
+                        contentDescription = null,
+                        contentScale = ContentScale.Crop,
+                        modifier = Modifier.fillMaxSize(),
+                    )
+                } else {
+                    val badgeContainer = when (file.kind) {
+                        FileKind.IMAGE -> colors.primaryContainer
+                        FileKind.VIDEO -> colors.secondaryContainer
+                        FileKind.FILE -> colors.tertiaryContainer
+                    }
+                    val badgeContent = when (file.kind) {
+                        FileKind.IMAGE -> colors.onPrimaryContainer
+                        FileKind.VIDEO -> colors.onSecondaryContainer
+                        FileKind.FILE -> colors.onTertiaryContainer
+                    }
+                    Box(
+                        modifier = Modifier
+                            .size(56.dp)
+                            .clip(RoundedCornerShape(16.dp))
+                            .background(badgeContainer),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        when (file.kind) {
+                            FileKind.IMAGE -> Text(
+                                text = "PHOTO",
+                                style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
+                                color = badgeContent,
+                            )
+                            FileKind.VIDEO -> Icon(
+                                imageVector = Icons.Filled.PlayArrow,
+                                contentDescription = null,
+                                tint = badgeContent,
+                                modifier = Modifier.size(30.dp),
+                            )
+                            FileKind.FILE -> Text(
+                                text = FileNames.extensionOf(file.name).uppercase(Locale.ROOT).ifEmpty { "FILE" }.take(4),
+                                style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
+                                color = badgeContent,
+                            )
+                        }
+                    }
+                }
+            }
+            Box(
+                modifier = Modifier
+                    .align(Alignment.TopEnd)
+                    .padding(7.dp)
+                    .size(28.dp)
+                    .clip(CircleShape)
+                    .background(if (selected) colors.primary else Color.Black.copy(alpha = 0.55f)),
+                contentAlignment = Alignment.Center,
+            ) {
+                if (selected) {
+                    Icon(
+                        imageVector = Icons.Filled.Check,
+                        contentDescription = "Selected",
+                        tint = colors.onPrimary,
+                        modifier = Modifier.size(18.dp),
+                    )
+                }
+            }
+        }
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(start = 12.dp, end = 12.dp, top = 8.dp, bottom = 10.dp),
+            verticalArrangement = Arrangement.spacedBy(2.dp),
+        ) {
+            Text(
+                text = file.name,
+                style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
+                color = if (selected) colors.onPrimaryContainer else colors.onSurface,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+            Text(
+                text = Formatters.formatBytes(file.sizeBytes),
+                style = MaterialTheme.typography.bodySmall,
+                color = if (selected) colors.onPrimaryContainer.copy(alpha = 0.8f) else colors.onSurfaceVariant,
+                maxLines = 1,
+            )
+        }
+    }
+}
+
+@Composable
+private fun SendLinkPage(
+    code: String,
+    shared: List<BeamFile>,
+    address: String?,
+    firstFocus: FocusRequester,
+    onChooseOtherFiles: () -> Unit,
+) {
+    val colors = MaterialTheme.colorScheme
+    val downloadUrl = if (address != null) "$address/d/$code" else null
+    val density = LocalDensity.current
+    val qrSize = 150.dp
+    val qrPx = with(density) { qrSize.roundToPx() }.coerceAtLeast(256)
+    val qr by produceState<ImageBitmap?>(initialValue = null, downloadUrl, qrPx) {
+        value = if (downloadUrl != null) {
+            withContext(Dispatchers.Default) { QrCode.generate(downloadUrl, qrPx) }
+        } else {
+            null
+        }
+    }
+
+    Row(
+        modifier = Modifier.fillMaxSize(),
+        horizontalArrangement = Arrangement.spacedBy(18.dp),
+    ) {
+        BeamSurface(
+            modifier = Modifier
+                .width(292.dp)
+                .fillMaxHeight(),
+            shape = RoundedCornerShape(26.dp),
+            color = colors.surfaceVariant.copy(alpha = 0.55f),
+            contentColor = colors.onSurface,
+            border = BorderStroke(1.dp, colors.borderVariant.copy(alpha = 0.6f)),
+        ) {
             Column(
                 modifier = Modifier
                     .fillMaxSize()
-                    .padding(horizontal = horizontalMargin, vertical = verticalMargin),
+                    .verticalScroll(rememberScrollState())
+                    .padding(horizontal = 16.dp, vertical = 14.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {
-                ScreenHeader(
-                    title = "Send to device",
-                    onBack = onBack,
-                    subtitle = "Open this link on another device to download the files",
-                )
-                Spacer(Modifier.height(if (compactHeight) 10.dp else 16.dp))
-
-                if (code == null || shared.isEmpty()) {
-                    Surface(
-                        modifier = Modifier.fillMaxSize(),
-                        shape = RoundedCornerShape(30.dp),
-                        color = MaterialTheme.colorScheme.surfaceContainer,
-                        contentColor = MaterialTheme.colorScheme.onSurface,
-                        tonalElevation = 2.dp,
-                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f)),
-                    ) {
-                        BeamEmptyState(
-                            icon = Icons.Filled.Warning,
-                            title = "This link has ended",
-                            message = "Go back to the Inbox, pick one or more files, and tap Send to device again.",
-                            modifier = Modifier.fillMaxSize(),
-                            iconContainerColor = MaterialTheme.colorScheme.tertiaryContainer,
-                            iconColor = MaterialTheme.colorScheme.onTertiaryContainer,
-                        ) {
-                            BeamChipButton(
-                                text = "Back to Inbox",
-                                onClick = onBack,
-                                emphasized = true,
-                            )
-                        }
-                    }
-                    return@Column
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    BeamIconBadge(
+                        icon = Icons.AutoMirrored.Filled.Send,
+                        size = 32.dp,
+                        iconSize = 18.dp,
+                    )
+                    Text(
+                        text = "SCAN OR OPEN THIS LINK",
+                        style = MaterialTheme.typography.labelSmall.copy(
+                            fontWeight = FontWeight.Bold,
+                            letterSpacing = 1.3.sp,
+                        ),
+                        color = colors.primary,
+                    )
                 }
 
-                Row(
+                Box(
                     modifier = Modifier
-                        .weight(1f)
-                        .fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(18.dp),
+                        .size(qrSize)
+                        .clip(RoundedCornerShape(18.dp))
+                        .background(if (qr != null) Color.White else colors.surface)
+                        .padding(if (qr != null) 5.dp else 8.dp),
+                    contentAlignment = Alignment.Center,
                 ) {
-                    Surface(
-                        modifier = Modifier
-                            .width(panelWidth)
-                            .fillMaxHeight(),
-                        shape = RoundedCornerShape(30.dp),
-                        color = MaterialTheme.colorScheme.surfaceContainer,
-                        contentColor = MaterialTheme.colorScheme.onSurface,
-                        tonalElevation = 2.dp,
-                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f)),
-                    ) {
-                        Column(
-                            modifier = Modifier
-                                .fillMaxSize()
-                                .verticalScroll(rememberScrollState())
-                                .padding(horizontal = 20.dp, vertical = if (compactHeight) 16.dp else 20.dp),
-                            horizontalAlignment = Alignment.CenterHorizontally,
-                            verticalArrangement = Arrangement.spacedBy(if (compactHeight) 7.dp else 10.dp),
-                        ) {
-                            Row(
-                                modifier = Modifier.fillMaxWidth(),
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                            ) {
-                                BeamIconBadge(
-                                    icon = Icons.AutoMirrored.Filled.Send,
-                                    size = 34.dp,
-                                    iconSize = 18.dp,
-                                )
-                                Text(
-                                    text = "SCAN OR OPEN THIS LINK",
-                                    style = MaterialTheme.typography.labelSmall.copy(
-                                        fontWeight = FontWeight.Bold,
-                                        letterSpacing = 1.4.sp,
-                                    ),
-                                    color = MaterialTheme.colorScheme.primary,
-                                )
-                            }
-
-                            Box(
-                                modifier = Modifier
-                                    .size(qrSize)
-                                    .clip(RoundedCornerShape(22.dp))
-                                    .background(if (qr != null) Color.White else MaterialTheme.colorScheme.surfaceContainerHighest)
-                                    .border(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.45f), RoundedCornerShape(22.dp))
-                                    .padding(if (qr != null) 5.dp else 8.dp),
-                                contentAlignment = Alignment.Center,
-                            ) {
-                                if (qr != null) {
-                                    Image(
-                                        bitmap = qr!!,
-                                        contentDescription = "Download QR code",
-                                        contentScale = ContentScale.Fit,
-                                        filterQuality = FilterQuality.None,
-                                        modifier = Modifier.fillMaxSize(),
-                                    )
-                                } else {
-                                    CircularProgressIndicator(modifier = Modifier.size(26.dp), strokeWidth = 3.dp)
-                                }
-                            }
-
-                            Text(
-                                text = downloadUrl ?: "No Wi-Fi address yet. Connect the TV to Wi-Fi or a hotspot first.",
-                                style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold, lineHeight = 28.sp),
-                                color = if (downloadUrl != null) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.tertiary,
-                                textAlign = TextAlign.Center,
-                                maxLines = 3,
-                                overflow = TextOverflow.Ellipsis,
-                            )
-
-                            Surface(
-                                shape = RoundedCornerShape(20.dp),
-                                color = MaterialTheme.colorScheme.primaryContainer,
-                                contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
-                            ) {
-                                Row(
-                                    modifier = Modifier.padding(horizontal = 20.dp, vertical = 8.dp),
-                                    verticalAlignment = Alignment.CenterVertically,
-                                    horizontalArrangement = Arrangement.spacedBy(10.dp),
-                                ) {
-                                    Text(
-                                        text = "CODE",
-                                        style = MaterialTheme.typography.labelSmall.copy(
-                                            fontWeight = FontWeight.Bold,
-                                            letterSpacing = 1.2.sp,
-                                        ),
-                                    )
-                                    Text(
-                                        text = code,
-                                        style = MaterialTheme.typography.headlineMedium.copy(
-                                            fontWeight = FontWeight.Bold,
-                                            letterSpacing = 8.sp,
-                                        ),
-                                    )
-                                }
-                            }
-
-                            Text(
-                                text = if (shared.size > 1) {
-                                    "Open the link on a phone, tablet or PC. The browser downloads each file with progress. \"Download all\" makes one ZIP file."
-                                } else {
-                                    "Open the link on a phone, tablet or PC. The browser downloads the file with progress."
-                                },
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                textAlign = TextAlign.Center,
-                            )
-                            Text(
-                                text = "Keep this screen open until the download ends. The link works on the same Wi-Fi or hotspot.",
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                textAlign = TextAlign.Center,
-                            )
-                        }
+                    if (qr != null) {
+                        Image(
+                            bitmap = qr!!,
+                            contentDescription = "Download QR code",
+                            contentScale = ContentScale.Fit,
+                            filterQuality = FilterQuality.None,
+                            modifier = Modifier.fillMaxSize(),
+                        )
+                    } else {
+                        BeamSpinner(modifier = Modifier.size(28.dp), color = colors.primary)
                     }
+                }
 
-                    Surface(
-                        modifier = Modifier
-                            .weight(1f)
-                            .fillMaxHeight(),
-                        shape = RoundedCornerShape(30.dp),
-                        color = MaterialTheme.colorScheme.surfaceContainer,
-                        contentColor = MaterialTheme.colorScheme.onSurface,
-                        tonalElevation = 2.dp,
-                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f)),
+                Text(
+                    text = downloadUrl ?: "No Wi-Fi address yet. Connect the TV to Wi-Fi or a hotspot first.",
+                    style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
+                    color = if (downloadUrl != null) colors.onSurface else colors.tertiary,
+                    textAlign = TextAlign.Center,
+                    maxLines = 3,
+                    overflow = TextOverflow.Ellipsis,
+                )
+
+                BeamSurface(
+                    shape = RoundedCornerShape(18.dp),
+                    color = colors.primaryContainer,
+                    contentColor = colors.onPrimaryContainer,
+                ) {
+                    Row(
+                        modifier = Modifier.padding(horizontal = 18.dp, vertical = 6.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
                     ) {
-                        Column(
-                            modifier = Modifier
-                                .fillMaxSize()
-                                .padding(horizontal = 20.dp, vertical = if (compactHeight) 16.dp else 20.dp),
-                        ) {
-                            Row(
-                                modifier = Modifier.fillMaxWidth(),
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(12.dp),
-                            ) {
-                                BeamIconBadge(
-                                    icon = Icons.AutoMirrored.Filled.Send,
-                                    size = 44.dp,
-                                    iconSize = 23.dp,
-                                )
-                                Column(modifier = Modifier.weight(1f)) {
-                                    Text(
-                                        text = if (shared.size == 1) "1 file to send" else "${shared.size} files to send",
-                                        style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold),
-                                        color = MaterialTheme.colorScheme.onSurface,
-                                    )
-                                    Text(
-                                        text = if (shared.size > 1) {
-                                            "Total ${Formatters.formatBytes(shared.sumOf { it.sizeBytes })}. Download all makes a ZIP."
-                                        } else {
-                                            "${Formatters.formatBytes(shared.first().sizeBytes)}  \u00b7  tap the file name on the phone page"
-                                        },
-                                        style = MaterialTheme.typography.bodySmall,
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                    )
-                                }
-                                BeamPill(text = "Link open")
-                            }
-                            Spacer(Modifier.height(10.dp))
+                        Text(
+                            text = "CODE",
+                            style = MaterialTheme.typography.labelSmall.copy(
+                                fontWeight = FontWeight.Bold,
+                                letterSpacing = 1.2.sp,
+                            ),
+                        )
+                        Text(
+                            text = code,
+                            style = MaterialTheme.typography.headlineMedium.copy(
+                                fontWeight = FontWeight.Bold,
+                                letterSpacing = 8.sp,
+                            ),
+                        )
+                    }
+                }
 
-                            LazyColumn(
-                                modifier = Modifier.fillMaxSize(),
-                                contentPadding = PaddingValues(bottom = 12.dp),
-                                verticalArrangement = Arrangement.spacedBy(10.dp),
-                            ) {
-                                itemsIndexed(shared, key = { _, file -> file.id }) { index, file ->
-                                    SharedFileRow(file = file, index = index)
-                                }
-                            }
-                        }
+                Text(
+                    text = if (shared.size > 1) {
+                        "Open the link on a phone, tablet or PC. The browser downloads each file with progress. \"Download all\" makes one ZIP file."
+                    } else {
+                        "Open the link on a phone, tablet or PC. The browser downloads the file with progress."
+                    },
+                    style = MaterialTheme.typography.bodySmall,
+                    color = colors.onSurfaceVariant,
+                    textAlign = TextAlign.Center,
+                )
+                Text(
+                    text = "Keep this screen open until the download ends. The link works on the same Wi-Fi or hotspot.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = colors.onSurfaceVariant,
+                    textAlign = TextAlign.Center,
+                )
+
+                BeamChipButton(
+                    text = "Choose other files",
+                    onClick = onChooseOtherFiles,
+                    modifier = Modifier.fillMaxWidth(),
+                    focusRequester = firstFocus,
+                )
+            }
+        }
+
+        BeamSurface(
+            modifier = Modifier
+                .weight(1f)
+                .fillMaxHeight(),
+            shape = RoundedCornerShape(26.dp),
+            color = colors.surfaceVariant.copy(alpha = 0.55f),
+            contentColor = colors.onSurface,
+            border = BorderStroke(1.dp, colors.borderVariant.copy(alpha = 0.6f)),
+        ) {
+            Column(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(horizontal = 16.dp, vertical = 14.dp),
+            ) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                ) {
+                    BeamIconBadge(
+                        icon = Icons.AutoMirrored.Filled.Send,
+                        size = 40.dp,
+                        iconSize = 22.dp,
+                    )
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(
+                            text = if (shared.size == 1) "1 file to send" else "${shared.size} files to send",
+                            style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold),
+                            color = colors.onSurface,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                        Text(
+                            text = if (shared.size > 1) {
+                                "Total ${Formatters.formatBytes(shared.sumOf { it.sizeBytes })}. Download all makes a ZIP."
+                            } else {
+                                "${Formatters.formatBytes(shared.first().sizeBytes)}  \u00b7  tap the file name on the phone page"
+                            },
+                            style = MaterialTheme.typography.bodySmall,
+                            color = colors.onSurfaceVariant,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                    }
+                    BeamPill(text = "Link open")
+                }
+                Spacer(Modifier.height(8.dp))
+
+                LazyColumn(
+                    modifier = Modifier.fillMaxSize(),
+                    contentPadding = PaddingValues(bottom = 10.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    itemsIndexed(shared, key = { _, file -> file.id }) { index, file ->
+                        SharedFileRow(file = file, index = index)
                     }
                 }
             }
@@ -321,50 +584,50 @@ fun ShareScreen(
 private fun SharedFileRow(file: BeamFile, index: Int) {
     val colors = MaterialTheme.colorScheme
     val badgeContainer = when (file.kind) {
-        com.hyperjoker.beam.core.FileKind.IMAGE -> colors.primaryContainer
-        com.hyperjoker.beam.core.FileKind.VIDEO -> colors.secondaryContainer
-        com.hyperjoker.beam.core.FileKind.FILE -> colors.tertiaryContainer
+        FileKind.IMAGE -> colors.primaryContainer
+        FileKind.VIDEO -> colors.secondaryContainer
+        FileKind.FILE -> colors.tertiaryContainer
     }
     val badgeContent = when (file.kind) {
-        com.hyperjoker.beam.core.FileKind.IMAGE -> colors.onPrimaryContainer
-        com.hyperjoker.beam.core.FileKind.VIDEO -> colors.onSecondaryContainer
-        com.hyperjoker.beam.core.FileKind.FILE -> colors.onTertiaryContainer
+        FileKind.IMAGE -> colors.onPrimaryContainer
+        FileKind.VIDEO -> colors.onSecondaryContainer
+        FileKind.FILE -> colors.onTertiaryContainer
     }
-    Surface(
-        shape = RoundedCornerShape(20.dp),
-        color = colors.surfaceContainerHigh,
+    BeamSurface(
+        shape = RoundedCornerShape(18.dp),
+        color = colors.surface,
         contentColor = colors.onSurface,
-        border = BorderStroke(1.dp, colors.outlineVariant.copy(alpha = 0.35f)),
+        border = BorderStroke(1.dp, colors.borderVariant.copy(alpha = 0.5f)),
         modifier = Modifier
             .fillMaxWidth()
             .beamItemAppear(index),
     ) {
         Row(
-            modifier = Modifier.padding(horizontal = 12.dp, vertical = 11.dp),
+            modifier = Modifier.padding(horizontal = 10.dp, vertical = 9.dp),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(12.dp),
+            horizontalArrangement = Arrangement.spacedBy(10.dp),
         ) {
             Box(
                 modifier = Modifier
-                    .size(52.dp)
-                    .clip(RoundedCornerShape(16.dp))
+                    .size(48.dp)
+                    .clip(RoundedCornerShape(14.dp))
                     .background(badgeContainer),
                 contentAlignment = Alignment.Center,
             ) {
                 when (file.kind) {
-                    com.hyperjoker.beam.core.FileKind.IMAGE -> Text(
+                    FileKind.IMAGE -> Text(
                         text = "PHOTO",
                         style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
                         color = badgeContent,
                     )
-                    com.hyperjoker.beam.core.FileKind.VIDEO -> Icon(
+                    FileKind.VIDEO -> Icon(
                         imageVector = Icons.Filled.PlayArrow,
                         contentDescription = null,
                         tint = badgeContent,
-                        modifier = Modifier.size(28.dp),
+                        modifier = Modifier.size(26.dp),
                     )
-                    com.hyperjoker.beam.core.FileKind.FILE -> Text(
-                        text = com.hyperjoker.beam.core.FileNames.extensionOf(file.name).uppercase().ifEmpty { "FILE" }.take(4),
+                    FileKind.FILE -> Text(
+                        text = FileNames.extensionOf(file.name).uppercase(Locale.ROOT).ifEmpty { "FILE" }.take(4),
                         style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold),
                         color = badgeContent,
                     )
@@ -388,11 +651,11 @@ private fun SharedFileRow(file: BeamFile, index: Int) {
             }
             BeamPill(
                 text = when (file.kind) {
-                    com.hyperjoker.beam.core.FileKind.IMAGE -> "Photo"
-                    com.hyperjoker.beam.core.FileKind.VIDEO -> "Video"
-                    com.hyperjoker.beam.core.FileKind.FILE -> "File"
+                    FileKind.IMAGE -> "Photo"
+                    FileKind.VIDEO -> "Video"
+                    FileKind.FILE -> "File"
                 },
-                containerColor = colors.surfaceContainerHighest,
+                containerColor = colors.surfaceVariant,
                 contentColor = colors.onSurfaceVariant,
             )
         }

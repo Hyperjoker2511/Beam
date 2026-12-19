@@ -21,9 +21,9 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
-import androidx.compose.material3.Text
+import androidx.tv.material3.MaterialTheme
+import com.hyperjoker.beam.ui.components.BeamSurface
+import androidx.tv.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -99,18 +99,18 @@ fun TvKeyboardDialog(
                 .pointerInput(Unit) { detectTapGestures(onTap = { onDismiss() }) },
             contentAlignment = Alignment.Center,
         ) {
-            Surface(
+            BeamSurface(
                 modifier = Modifier
                     .padding(12.dp)
                     .widthIn(max = 860.dp)
                     .fillMaxWidth()
                     .pointerInput(Unit) { detectTapGestures(onTap = {}) },
                 shape = RoundedCornerShape(28.dp),
-                color = colors.surfaceContainerHigh,
+                color = colors.surfaceVariant,
                 contentColor = colors.onSurface,
                 tonalElevation = 6.dp,
                 shadowElevation = 24.dp,
-                border = BorderStroke(1.dp, colors.outlineVariant.copy(alpha = 0.7f)),
+                border = BorderStroke(1.dp, colors.borderVariant.copy(alpha = 0.7f)),
             ) {
                 Column(
                     modifier = Modifier.padding(horizontal = 20.dp, vertical = 16.dp),
@@ -146,8 +146,8 @@ fun TvKeyboardDialog(
                                 .weight(1f)
                                 .height(48.dp)
                                 .clip(RoundedCornerShape(14.dp))
-                                .background(colors.surfaceContainerLowest)
-                                .border(1.dp, colors.outlineVariant.copy(alpha = 0.6f), RoundedCornerShape(14.dp))
+                                .background(colors.surface)
+                                .border(1.dp, colors.borderVariant.copy(alpha = 0.6f), RoundedCornerShape(14.dp))
                                 .padding(horizontal = 14.dp),
                             contentAlignment = Alignment.CenterStart,
                         ) {
@@ -281,7 +281,7 @@ private fun KeyboardKey(
         label = "keyScale",
     )
     val container by animateColorAsState(
-        targetValue = if (focused) colors.primary else colors.surfaceContainerHighest,
+        targetValue = if (focused) colors.primary else colors.surfaceVariant,
         label = "keyContainer",
     )
     val content = if (focused) colors.onPrimary else colors.onSurface
@@ -298,7 +298,7 @@ private fun KeyboardKey(
             .background(container)
             .border(
                 width = if (focused) 2.dp else 1.dp,
-                color = if (focused) colors.onPrimary.copy(alpha = 0.55f + 0.45f * pulse) else colors.outlineVariant.copy(alpha = 0.45f),
+                color = if (focused) colors.onPrimary.copy(alpha = 0.55f + 0.45f * pulse) else colors.borderVariant.copy(alpha = 0.45f),
                 shape = shape,
             )
             .then(if (focusRequester != null) Modifier.focusRequester(focusRequester) else Modifier)
@@ -355,18 +355,18 @@ fun TvPinDialog(
                 .pointerInput(Unit) { detectTapGestures(onTap = { onDismiss() }) },
             contentAlignment = Alignment.Center,
         ) {
-            Surface(
+            BeamSurface(
                 modifier = Modifier
                     .padding(20.dp)
                     .widthIn(max = 440.dp)
                     .fillMaxWidth()
                     .pointerInput(Unit) { detectTapGestures(onTap = {}) },
                 shape = RoundedCornerShape(28.dp),
-                color = colors.surfaceContainerHigh,
+                color = colors.surfaceVariant,
                 contentColor = colors.onSurface,
                 tonalElevation = 6.dp,
                 shadowElevation = 24.dp,
-                border = BorderStroke(1.dp, colors.outlineVariant.copy(alpha = 0.7f)),
+                border = BorderStroke(1.dp, colors.borderVariant.copy(alpha = 0.7f)),
             ) {
                 Column(
                     modifier = Modifier.padding(22.dp),
@@ -399,10 +399,10 @@ fun TvPinDialog(
                                     .weight(1f)
                                     .height(58.dp)
                                     .clip(RoundedCornerShape(14.dp))
-                                    .background(colors.surfaceContainerLowest)
+                                    .background(colors.surface)
                                     .border(
                                         width = if (filled) 2.dp else 1.dp,
-                                        color = if (filled) colors.primary else colors.outlineVariant.copy(alpha = 0.6f),
+                                        color = if (filled) colors.primary else colors.borderVariant.copy(alpha = 0.6f),
                                         shape = RoundedCornerShape(14.dp),
                                     ),
                                 contentAlignment = Alignment.Center,
@@ -495,7 +495,7 @@ private fun PinDigitKey(
         label = "pinKeyScale",
     )
     val container by animateColorAsState(
-        targetValue = if (focused) colors.primary else colors.surfaceContainerHighest,
+        targetValue = if (focused) colors.primary else colors.surfaceVariant,
         label = "pinKeyContainer",
     )
     val content = if (focused) colors.onPrimary else colors.onSurface
@@ -512,7 +512,7 @@ private fun PinDigitKey(
             .background(container)
             .border(
                 width = if (focused) 2.dp else 1.dp,
-                color = if (focused) colors.onPrimary.copy(alpha = 0.55f + 0.45f * pulse) else colors.outlineVariant.copy(alpha = 0.45f),
+                color = if (focused) colors.onPrimary.copy(alpha = 0.55f + 0.45f * pulse) else colors.borderVariant.copy(alpha = 0.45f),
                 shape = shape,
             )
             .then(if (focusRequester != null) Modifier.focusRequester(focusRequester) else Modifier)

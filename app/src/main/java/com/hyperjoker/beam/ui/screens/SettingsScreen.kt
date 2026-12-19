@@ -8,21 +8,16 @@ import android.provider.Settings as AndroidSettings
 import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.interaction.MutableInteractionSource
-import androidx.compose.foundation.interaction.collectIsFocusedAsState
-import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
@@ -36,7 +31,6 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ExitToApp
@@ -47,11 +41,6 @@ import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.Share
 import androidx.compose.material.icons.filled.Warning
-import androidx.compose.material3.Icon
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Surface
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -67,33 +56,35 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import androidx.core.content.ContextCompat
+import androidx.tv.material3.Card
+import androidx.tv.material3.CardDefaults
+import androidx.tv.material3.Icon
+import androidx.tv.material3.MaterialTheme
+import androidx.tv.material3.Text
 import com.hyperjoker.beam.BuildConfig
 import com.hyperjoker.beam.data.SettingsRepository
 import com.hyperjoker.beam.data.StorageLocation
 import com.hyperjoker.beam.ui.BeamUiState
-import com.hyperjoker.beam.ui.components.BeamBackground
 import com.hyperjoker.beam.ui.components.BeamChipButton
 import com.hyperjoker.beam.ui.components.BeamIconBadge
 import com.hyperjoker.beam.ui.components.BeamPill
+import com.hyperjoker.beam.ui.components.BeamSurface
 import com.hyperjoker.beam.ui.components.LocalBeamMotion
-import com.hyperjoker.beam.ui.components.ScreenHeader
+import com.hyperjoker.beam.ui.components.TvPageHeader
 import com.hyperjoker.beam.ui.components.TvPinDialog
-import com.hyperjoker.beam.ui.components.rememberBeamPulse
 import com.hyperjoker.beam.util.Formatters
 import kotlinx.coroutines.delay
 
 /**
- * Settings: server port, save folder, hotspot hint, about, licenses,
- * and an explicit Exit button. All controls work with the D-pad.
+ * Settings: server port, save folder, hotspot, PIN, errors, about, licenses
+ * and Exit. All controls work with the D-pad and use TV Material 3 cards.
  */
 @Composable
 fun SettingsScreen(
@@ -117,6 +108,8 @@ fun SettingsScreen(
 
     LaunchedEffect(Unit) {
         onRefreshStorage()
+        delay(220)
+        runCatching { portFocus.requestFocus() }
     }
 
     val permissionLauncher = rememberLauncherForActivityResult(
@@ -146,117 +139,66 @@ fun SettingsScreen(
         }
     }
 
-    // Focus the port row on entry and again after the port dialog closes.
     LaunchedEffect(showPortDialog) {
         if (!showPortDialog) {
-            delay(180)
+            delay(220)
             runCatching { portFocus.requestFocus() }
         }
     }
 
-    BeamBackground(modifier = modifier) {
-        BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
-            val horizontalMargin = (maxWidth * 0.045f).coerceIn(24.dp, 72.dp)
-            val verticalMargin = (maxHeight * 0.055f).coerceIn(18.dp, 56.dp)
-            val twoColumns = maxWidth >= 760.dp
+    Column(modifier = modifier.fillMaxSize()) {
+        TvPageHeader(
+            title = "Settings",
+            subtitle = "Server, save folder, PIN and app info",
+        )
+        Spacer(Modifier.height(12.dp))
 
+        Row(
+            modifier = Modifier
+                .weight(1f)
+                .fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(16.dp),
+        ) {
             Column(
                 modifier = Modifier
-                    .fillMaxSize()
-                    .padding(horizontal = horizontalMargin, vertical = verticalMargin),
+                    .weight(1f)
+                    .verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(14.dp),
             ) {
-                ScreenHeader(
-                    title = "Settings",
-                    onBack = onBack,
-                    subtitle = "Server, save folder, PIN and app info",
+                ServerCard(
+                    state = state,
+                    portFocus = portFocus,
+                    onChangePort = { showPortDialog = true },
                 )
-                Spacer(Modifier.height(16.dp))
-
-                if (twoColumns) {
-                    Row(
-                        modifier = Modifier
-                            .weight(1f)
-                            .fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(18.dp),
-                    ) {
-                        Column(
-                            modifier = Modifier
-                                .weight(1f)
-                                .verticalScroll(rememberScrollState()),
-                            verticalArrangement = Arrangement.spacedBy(14.dp),
-                        ) {
-                            ServerCard(
-                                state = state,
-                                portFocus = portFocus,
-                                onChangePort = { showPortDialog = true },
-                            )
-                            SaveFolderCard(
-                                state = state,
-                                onSelectPublic = selectPublic,
-                                onSelectApp = { onStorageLocationChange(StorageLocation.APP) },
-                            )
-                            PinCard(
-                                state = state,
-                                onOpenPinDialog = { showPinDialog = true },
-                                onPinEnabledChange = onPinEnabledChange,
-                            )
-                            HotspotCard(onOpenHotspot = onOpenHotspot)
-                            Spacer(Modifier.height(8.dp))
-                        }
-                        Column(
-                            modifier = Modifier
-                                .weight(1f)
-                                .verticalScroll(rememberScrollState()),
-                            verticalArrangement = Arrangement.spacedBy(14.dp),
-                        ) {
-                            LastErrorCard(
-                                state = state,
-                                onClearLastError = onClearLastError,
-                            )
-                            AboutCard(
-                                onOpenLicenses = onOpenLicenses,
-                                onRequestExit = onRequestExit,
-                            )
-                            PrivacyCard()
-                            Spacer(Modifier.height(8.dp))
-                        }
-                    }
-                } else {
-                    Column(
-                        modifier = Modifier
-                            .weight(1f)
-                            .fillMaxWidth()
-                            .verticalScroll(rememberScrollState()),
-                        verticalArrangement = Arrangement.spacedBy(14.dp),
-                    ) {
-                        ServerCard(
-                            state = state,
-                            portFocus = portFocus,
-                            onChangePort = { showPortDialog = true },
-                        )
-                        SaveFolderCard(
-                            state = state,
-                            onSelectPublic = selectPublic,
-                            onSelectApp = { onStorageLocationChange(StorageLocation.APP) },
-                        )
-                        PinCard(
-                            state = state,
-                            onOpenPinDialog = { showPinDialog = true },
-                            onPinEnabledChange = onPinEnabledChange,
-                        )
-                        LastErrorCard(
-                            state = state,
-                            onClearLastError = onClearLastError,
-                        )
-                        HotspotCard(onOpenHotspot = onOpenHotspot)
-                        AboutCard(
-                            onOpenLicenses = onOpenLicenses,
-                            onRequestExit = onRequestExit,
-                        )
-                        PrivacyCard()
-                        Spacer(Modifier.height(8.dp))
-                    }
-                }
+                SaveFolderCard(
+                    state = state,
+                    onSelectPublic = selectPublic,
+                    onSelectApp = { onStorageLocationChange(StorageLocation.APP) },
+                )
+                PinCard(
+                    state = state,
+                    onOpenPinDialog = { showPinDialog = true },
+                    onPinEnabledChange = onPinEnabledChange,
+                )
+                HotspotCard(onOpenHotspot = onOpenHotspot)
+                Spacer(Modifier.height(10.dp))
+            }
+            Column(
+                modifier = Modifier
+                    .weight(1f)
+                    .verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(14.dp),
+            ) {
+                LastErrorCard(
+                    state = state,
+                    onClearLastError = onClearLastError,
+                )
+                AboutCard(
+                    onOpenLicenses = onOpenLicenses,
+                    onRequestExit = onRequestExit,
+                )
+                PrivacyCard()
+                Spacer(Modifier.height(10.dp))
             }
         }
     }
@@ -295,33 +237,29 @@ private fun SettingsCard(
     content: @Composable ColumnScope.() -> Unit,
 ) {
     val colors = MaterialTheme.colorScheme
-    Surface(
+    BeamSurface(
         modifier = modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(26.dp),
-        color = colors.surfaceContainer,
+        shape = RoundedCornerShape(24.dp),
+        color = colors.surfaceVariant.copy(alpha = 0.55f),
         contentColor = colors.onSurface,
-        tonalElevation = 1.dp,
-        border = BorderStroke(1.dp, colors.outlineVariant.copy(alpha = 0.48f)),
+        border = BorderStroke(1.dp, colors.borderVariant.copy(alpha = 0.6f)),
     ) {
         Column(
-            modifier = Modifier.padding(20.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
+            modifier = Modifier.padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {
             Row(
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(12.dp),
+                horizontalArrangement = Arrangement.spacedBy(10.dp),
             ) {
                 BeamIconBadge(
                     icon = icon,
-                    size = 38.dp,
-                    iconSize = 21.dp,
+                    size = 36.dp,
+                    iconSize = 20.dp,
                 )
                 Text(
                     text = title,
-                    style = MaterialTheme.typography.titleMedium.copy(
-                        fontWeight = FontWeight.Bold,
-                        letterSpacing = 0.6.sp,
-                    ),
+                    style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
                     color = colors.onSurface,
                 )
             }
@@ -400,16 +338,17 @@ private fun SaveFolderCard(
             style = MaterialTheme.typography.bodySmall,
             color = colors.onSurfaceVariant,
         )
-        Surface(
+        BeamSurface(
             modifier = Modifier.fillMaxWidth(),
-            shape = RoundedCornerShape(16.dp),
-            color = colors.surfaceContainerHigh,
-            border = BorderStroke(1.dp, colors.outlineVariant.copy(alpha = 0.35f)),
+            shape = RoundedCornerShape(14.dp),
+            color = colors.surface,
+            contentColor = colors.onSurface,
+            border = BorderStroke(1.dp, colors.borderVariant.copy(alpha = 0.5f)),
         ) {
             Row(
-                modifier = Modifier.padding(horizontal = 14.dp, vertical = 11.dp),
+                modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(10.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
             ) {
                 Text(
                     text = "Free space on the TV",
@@ -469,22 +408,24 @@ private fun PinCard(
             }
             BeamPill(
                 text = if (state.pinActive) "On" else "Off",
-                containerColor = if (state.pinActive) colors.primaryContainer else colors.surfaceContainerHighest,
+                containerColor = if (state.pinActive) colors.primaryContainer else colors.surface,
                 contentColor = if (state.pinActive) colors.onPrimaryContainer else colors.onSurfaceVariant,
             )
         }
         Row(
-            horizontalArrangement = Arrangement.spacedBy(10.dp),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             BeamChipButton(
                 text = if (state.pin.length == 4) "Change PIN" else "Set PIN",
                 onClick = onOpenPinDialog,
+                compact = true,
             )
             if (state.pinEnabled) {
                 BeamChipButton(
                     text = "Turn PIN off",
                     onClick = { onPinEnabledChange(false) },
+                    compact = true,
                 )
             } else {
                 BeamChipButton(
@@ -492,6 +433,7 @@ private fun PinCard(
                     onClick = { onPinEnabledChange(true) },
                     enabled = state.pin.length == 4,
                     emphasized = true,
+                    compact = true,
                 )
             }
         }
@@ -534,6 +476,7 @@ private fun LastErrorCard(
             BeamChipButton(
                 text = "Clear this line",
                 onClick = onClearLastError,
+                compact = true,
             )
         }
         Text(
@@ -554,71 +497,46 @@ private fun SettingRow(
 ) {
     val colors = MaterialTheme.colorScheme
     val interactionSource = remember { MutableInteractionSource() }
-    val focused by interactionSource.collectIsFocusedAsState()
-    val pressed by interactionSource.collectIsPressedAsState()
-    val pulse = rememberBeamPulse(focused)
-    val scale by animateFloatAsState(
-        targetValue = when {
-            pressed -> 0.98f
-            focused -> 1.025f + 0.006f * pulse
-            else -> 1f
-        },
-        animationSpec = spring(dampingRatio = 0.78f, stiffness = 480f),
-        label = "settingScale",
-    )
-    val shape = RoundedCornerShape(20.dp)
-    val container by animateColorAsState(
-        targetValue = if (focused) colors.surfaceContainerHighest else colors.surfaceContainerHigh,
-        label = "settingContainer",
-    )
-
-    Row(
+    Card(
+        onClick = onClick,
         modifier = Modifier
             .fillMaxWidth()
-            .graphicsLayer {
-                scaleX = scale
-                scaleY = scale
-            }
-            .clip(shape)
-            .background(container)
-            .border(
-                width = if (focused) 2.dp else 1.dp,
-                color = if (focused) colors.primary.copy(alpha = 0.58f + 0.42f * pulse) else colors.outlineVariant.copy(alpha = 0.5f),
-                shape = shape,
-            )
-            .focusRequester(focusRequester)
-            .clickable(
-                interactionSource = interactionSource,
-                indication = null,
-                role = Role.Button,
-                onClick = onClick,
-            )
-            .padding(16.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(12.dp),
+            .focusRequester(focusRequester),
+        colors = CardDefaults.colors(
+            containerColor = colors.surface,
+            contentColor = colors.onSurface,
+            focusedContainerColor = colors.surface,
+            focusedContentColor = colors.onSurface,
+        ),
+        scale = CardDefaults.scale(focusedScale = 1.02f),
+        interactionSource = interactionSource,
     ) {
-        Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(14.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(10.dp),
+        ) {
+            Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                Text(
+                    text = title,
+                    style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
+                    color = colors.onSurface,
+                )
+                Text(
+                    text = description,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = colors.onSurfaceVariant,
+                )
+            }
             Text(
-                text = title,
-                style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
-                color = colors.onSurface,
+                text = valueText,
+                style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold),
+                color = colors.primary,
             )
-            Text(
-                text = description,
-                style = MaterialTheme.typography.bodySmall,
-                color = colors.onSurfaceVariant,
-            )
+            BeamPill(text = "Change")
         }
-        Text(
-            text = valueText,
-            style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold),
-            color = if (focused) colors.primary else colors.onSurface,
-        )
-        BeamPill(
-            text = "Change",
-            containerColor = if (focused) colors.primary else colors.primaryContainer,
-            contentColor = if (focused) colors.onPrimary else colors.onPrimaryContainer,
-        )
     }
 }
 
@@ -631,88 +549,65 @@ private fun LocationOption(
 ) {
     val colors = MaterialTheme.colorScheme
     val interactionSource = remember { MutableInteractionSource() }
-    val focused by interactionSource.collectIsFocusedAsState()
-    val pressed by interactionSource.collectIsPressedAsState()
-    val pulse = rememberBeamPulse(focused)
-    val scale by animateFloatAsState(
-        targetValue = when {
-            pressed -> 0.98f
-            focused -> 1.02f + 0.006f * pulse
-            else -> 1f
-        },
-        animationSpec = spring(dampingRatio = 0.78f, stiffness = 480f),
-        label = "locationScale",
-    )
-    val dotScale by animateFloatAsState(
-        targetValue = if (selected) 1f else 0f,
-        animationSpec = spring(dampingRatio = 0.7f, stiffness = 500f),
-        label = "locationDot",
-    )
-    val shape = RoundedCornerShape(20.dp)
-    val container by animateColorAsState(
-        targetValue = if (focused) colors.surfaceContainerHighest else colors.surfaceContainerHigh,
-        label = "locationContainer",
-    )
-    val borderColor = when {
-        focused -> colors.primary.copy(alpha = 0.58f + 0.42f * pulse)
-        selected -> colors.primary.copy(alpha = 0.55f)
-        else -> colors.outlineVariant.copy(alpha = 0.5f)
-    }
-
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .graphicsLayer {
-                scaleX = scale
-                scaleY = scale
-            }
-            .clip(shape)
-            .background(container)
-            .border(if (focused) 2.dp else 1.dp, borderColor, shape)
-            .clickable(
-                interactionSource = interactionSource,
-                indication = null,
-                role = Role.RadioButton,
-                onClick = onClick,
-            )
-            .padding(16.dp),
-        verticalAlignment = Alignment.Top,
-        horizontalArrangement = Arrangement.spacedBy(12.dp),
+    Card(
+        onClick = onClick,
+        modifier = Modifier.fillMaxWidth(),
+        colors = CardDefaults.colors(
+            containerColor = if (selected) colors.primaryContainer else colors.surface,
+            contentColor = if (selected) colors.onPrimaryContainer else colors.onSurface,
+            focusedContainerColor = if (selected) colors.primaryContainer else colors.surface,
+            focusedContentColor = if (selected) colors.onPrimaryContainer else colors.onSurface,
+        ),
+        scale = CardDefaults.scale(focusedScale = 1.02f),
+        interactionSource = interactionSource,
     ) {
-        Box(
+        Row(
             modifier = Modifier
-                .padding(top = 2.dp)
-                .size(22.dp)
-                .border(
-                    width = 2.dp,
-                    color = if (selected || focused) colors.primary else colors.outline,
-                    shape = CircleShape,
-                ),
-            contentAlignment = Alignment.Center,
+                .fillMaxWidth()
+                .padding(14.dp),
+            verticalAlignment = Alignment.Top,
+            horizontalArrangement = Arrangement.spacedBy(10.dp),
         ) {
             Box(
                 modifier = Modifier
-                    .size(10.dp)
-                    .graphicsLayer {
-                        scaleX = dotScale
-                        scaleY = dotScale
-                        alpha = dotScale
-                    }
-                    .clip(CircleShape)
-                    .background(colors.primary),
-            )
-        }
-        Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-            Text(
-                text = title,
-                style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
-                color = colors.onSurface,
-            )
-            Text(
-                text = description,
-                style = MaterialTheme.typography.bodySmall,
-                color = colors.onSurfaceVariant,
-            )
+                    .padding(top = 2.dp)
+                    .size(22.dp)
+                    .border(
+                        width = 2.dp,
+                        color = if (selected) colors.primary else colors.border,
+                        shape = CircleShape,
+                    ),
+                contentAlignment = Alignment.Center,
+            ) {
+                if (selected) {
+                    Box(
+                        modifier = Modifier
+                            .size(10.dp)
+                            .clip(CircleShape)
+                            .background(colors.primary),
+                    )
+                }
+            }
+            Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                Text(
+                    text = title,
+                    style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
+                    color = if (selected) colors.onPrimaryContainer else colors.onSurface,
+                )
+                Text(
+                    text = description,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = if (selected) colors.onPrimaryContainer.copy(alpha = 0.8f) else colors.onSurfaceVariant,
+                )
+            }
+            if (selected) {
+                Icon(
+                    imageVector = Icons.Filled.Check,
+                    contentDescription = "Selected",
+                    tint = colors.primary,
+                    modifier = Modifier.size(22.dp),
+                )
+            }
         }
     }
 }
@@ -732,14 +627,12 @@ private fun HotspotCard(onOpenHotspot: () -> Unit) {
             style = MaterialTheme.typography.bodyMedium,
             color = colors.onSurfaceVariant,
         )
-        Row(
-            horizontalArrangement = Arrangement.spacedBy(10.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
+        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
             BeamChipButton(
                 text = "Open hotspot",
                 onClick = onOpenHotspot,
                 emphasized = true,
+                modifier = Modifier.fillMaxWidth(),
             )
             BeamChipButton(
                 text = "Open Wi-Fi settings",
@@ -758,6 +651,7 @@ private fun HotspotCard(onOpenHotspot: () -> Unit) {
                         ).show()
                     }
                 },
+                modifier = Modifier.fillMaxWidth(),
             )
         }
     }
@@ -796,21 +690,18 @@ private fun AboutCard(
             style = MaterialTheme.typography.bodySmall,
             color = colors.onSurfaceVariant,
         )
-        Row(
-            horizontalArrangement = Arrangement.spacedBy(10.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            BeamChipButton(
-                text = "Open-source licenses",
-                onClick = onOpenLicenses,
-            )
-            BeamChipButton(
-                text = "Exit Beam",
-                onClick = onRequestExit,
-                icon = Icons.AutoMirrored.Filled.ExitToApp,
-                destructive = true,
-            )
-        }
+        BeamChipButton(
+            text = "Open-source licenses",
+            onClick = onOpenLicenses,
+            modifier = Modifier.fillMaxWidth(),
+        )
+        BeamChipButton(
+            text = "Exit Beam",
+            onClick = onRequestExit,
+            icon = Icons.AutoMirrored.Filled.ExitToApp,
+            destructive = true,
+            modifier = Modifier.fillMaxWidth(),
+        )
     }
 }
 
@@ -857,14 +748,16 @@ private fun PortDialog(
         var text by remember(currentPort) { mutableStateOf(currentPort.toString()) }
         val parsed = text.toIntOrNull()
         val valid = parsed != null && parsed in SettingsRepository.MIN_PORT..SettingsRepository.MAX_PORT
-        val fieldFocus = remember { FocusRequester() }
+        val firstFocus = remember { FocusRequester() }
         LaunchedEffect(Unit) {
-            delay(140)
-            runCatching { fieldFocus.requestFocus() }
+            delay(160)
+            runCatching { firstFocus.requestFocus() }
         }
 
-        fun adjustPort(value: Int) {
-            text = value.coerceIn(SettingsRepository.MIN_PORT, SettingsRepository.MAX_PORT).toString()
+        fun adjustPort(delta: Int) {
+            text = ((parsed ?: currentPort) + delta)
+                .coerceIn(SettingsRepository.MIN_PORT, SettingsRepository.MAX_PORT)
+                .toString()
         }
 
         Box(
@@ -874,10 +767,10 @@ private fun PortDialog(
                 .pointerInput(Unit) { detectTapGestures(onTap = { onDismiss() }) },
             contentAlignment = Alignment.Center,
         ) {
-            Surface(
+            BeamSurface(
                 modifier = Modifier
                     .padding(20.dp)
-                    .widthIn(max = 560.dp)
+                    .widthIn(max = 580.dp)
                     .fillMaxWidth()
                     .graphicsLayer {
                         alpha = progress
@@ -885,12 +778,11 @@ private fun PortDialog(
                         scaleY = 0.92f + 0.08f * progress
                     }
                     .pointerInput(Unit) { detectTapGestures(onTap = {}) },
-                shape = RoundedCornerShape(30.dp),
-                color = colors.surfaceContainerHigh,
+                shape = RoundedCornerShape(28.dp),
+                color = colors.surfaceVariant,
                 contentColor = colors.onSurface,
                 tonalElevation = 6.dp,
-                shadowElevation = 24.dp,
-                border = BorderStroke(1.dp, colors.outlineVariant.copy(alpha = 0.7f)),
+                border = BorderStroke(1.dp, colors.borderVariant),
             ) {
                 Column(
                     modifier = Modifier.padding(24.dp),
@@ -902,53 +794,59 @@ private fun PortDialog(
                         color = colors.onSurface,
                     )
                     Text(
-                        text = "Pick a port from 1024 to 65535. If the port is busy, Beam uses the next free port.",
+                        text = "Pick a port from 1024 to 65535 with the + and - buttons. If the port is busy, Beam uses the next free port.",
                         style = MaterialTheme.typography.bodyMedium,
                         color = colors.onSurfaceVariant,
                     )
-                    OutlinedTextField(
-                        value = text,
-                        onValueChange = { input ->
-                            text = input.filter { it.isDigit() }.take(5)
-                        },
-                        label = { Text("Port") },
-                        singleLine = true,
-                        isError = text.isNotEmpty() && !valid,
-                        textStyle = MaterialTheme.typography.headlineSmall.copy(
-                            fontWeight = FontWeight.Bold,
-                        ),
-                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .focusRequester(fieldFocus),
-                    )
+                    BeamSurface(
+                        modifier = Modifier.fillMaxWidth(),
+                        shape = RoundedCornerShape(16.dp),
+                        color = colors.surface,
+                        contentColor = colors.onSurface,
+                        border = BorderStroke(1.dp, colors.borderVariant),
+                    ) {
+                        Text(
+                            text = text.ifEmpty { "-" },
+                            style = MaterialTheme.typography.displaySmall.copy(fontWeight = FontWeight.Bold),
+                            color = if (valid) colors.primary else colors.error,
+                            textAlign = TextAlign.Center,
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(vertical = 8.dp),
+                        )
+                    }
                     if (!valid) {
                         Text(
-                            text = if (text.isEmpty()) "Enter a port number." else "Use a number from 1024 to 65535.",
+                            text = "Use a number from 1024 to 65535.",
                             style = MaterialTheme.typography.bodySmall,
                             color = colors.error,
                         )
                     }
                     Row(
                         modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        horizontalArrangement = Arrangement.spacedBy(6.dp),
                     ) {
-                        listOf(-100, -1, 1, 100).forEach { delta ->
+                        listOf(-1000, -100, -1, 1, 100, 1000).forEach { delta ->
                             BeamChipButton(
                                 text = if (delta > 0) "+$delta" else "$delta",
-                                onClick = { adjustPort((parsed ?: currentPort) + delta) },
+                                onClick = { adjustPort(delta) },
                                 modifier = Modifier.weight(1f),
+                                compact = true,
                             )
                         }
                     }
                     Row(
+                        modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.spacedBy(8.dp),
                     ) {
-                        listOf(8080, 8090, 9000, 9090).forEach { preset ->
+                        listOf(8080, 8090, 9000, 9090).forEachIndexed { index, preset ->
                             BeamChipButton(
                                 text = preset.toString(),
                                 onClick = { text = preset.toString() },
                                 emphasized = parsed == preset,
+                                focusRequester = if (index == 0) firstFocus else null,
+                                modifier = Modifier.weight(1f),
+                                compact = true,
                             )
                         }
                     }

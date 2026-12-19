@@ -22,10 +22,10 @@ import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.Send
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Warning
-import androidx.compose.material3.Icon
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
-import androidx.compose.material3.Text
+import androidx.tv.material3.Icon
+import androidx.tv.material3.MaterialTheme
+import com.hyperjoker.beam.ui.components.BeamSurface
+import androidx.tv.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -210,7 +210,7 @@ fun VideoPlayerScreen(
                 icon = Icons.AutoMirrored.Filled.Send,
             )
             Spacer(Modifier.weight(1f))
-            Surface(
+            BeamSurface(
                 shape = RoundedCornerShape(18.dp),
                 color = Color.Black.copy(alpha = 0.46f),
                 border = BorderStroke(1.dp, Color.White.copy(alpha = 0.14f)),

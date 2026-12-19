@@ -27,18 +27,20 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.Notifications
-import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.Icon
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
-import androidx.compose.material3.Text
+import androidx.tv.material3.Icon
+import androidx.tv.material3.MaterialTheme
+import com.hyperjoker.beam.ui.components.BeamSpinner
+import com.hyperjoker.beam.ui.components.BeamSurface
+import androidx.tv.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.produceState
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.FilterQuality
 import androidx.compose.ui.graphics.ImageBitmap
@@ -55,7 +57,6 @@ import com.hyperjoker.beam.data.BeamFile
 import com.hyperjoker.beam.storage.UploadProgress
 import com.hyperjoker.beam.ui.BeamUiState
 import com.hyperjoker.beam.ui.ServerStatus
-import com.hyperjoker.beam.ui.components.BeamBackground
 import com.hyperjoker.beam.ui.components.BeamChipButton
 import com.hyperjoker.beam.ui.components.BeamEmptyState
 import com.hyperjoker.beam.ui.components.BeamIconBadge
@@ -68,6 +69,7 @@ import com.hyperjoker.beam.ui.util.rememberThumbnail
 import com.hyperjoker.beam.util.Formatters
 import com.hyperjoker.beam.util.QrCode
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
 import java.util.Locale
 
@@ -85,12 +87,14 @@ fun ReceiveScreen(
     modifier: Modifier = Modifier,
 ) {
     KeepScreenOn()
-    LaunchedEffect(Unit) { onOpened() }
+    val backFocus = remember { FocusRequester() }
+    LaunchedEffect(Unit) {
+        onOpened()
+        delay(240)
+        runCatching { backFocus.requestFocus() }
+    }
 
-    BeamBackground(modifier = modifier) {
-        BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
-            val horizontalMargin = (maxWidth * 0.045f).coerceIn(24.dp, 72.dp)
-            val verticalMargin = (maxHeight * 0.04f).coerceIn(16.dp, 44.dp)
+    BoxWithConstraints(modifier = modifier.fillMaxSize()) {
             val compactHeight = maxHeight < 620.dp
             val panelWidth = (maxWidth * 0.35f).coerceIn(320.dp, 410.dp)
             val address = state.address
@@ -106,14 +110,13 @@ fun ReceiveScreen(
             }
 
             Column(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .padding(horizontal = horizontalMargin, vertical = verticalMargin),
+                modifier = Modifier.fillMaxSize(),
             ) {
                 ScreenHeader(
                     title = "Receive mode",
                     onBack = onBack,
                     subtitle = "Keep this screen open while your phone sends files",
+                    backFocusRequester = backFocus,
                 )
                 Spacer(Modifier.height(if (compactHeight) 10.dp else 16.dp))
 
@@ -123,15 +126,15 @@ fun ReceiveScreen(
                         .fillMaxWidth(),
                     horizontalArrangement = Arrangement.spacedBy(18.dp),
                 ) {
-                    Surface(
+                    BeamSurface(
                         modifier = Modifier
                             .width(panelWidth)
                             .fillMaxHeight(),
                         shape = RoundedCornerShape(30.dp),
-                        color = MaterialTheme.colorScheme.surfaceContainer,
+                        color = MaterialTheme.colorScheme.surfaceVariant,
                         contentColor = MaterialTheme.colorScheme.onSurface,
                         tonalElevation = 2.dp,
-                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f)),
+                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.borderVariant.copy(alpha = 0.5f)),
                     ) {
                         Column(
                             modifier = Modifier
@@ -155,8 +158,8 @@ fun ReceiveScreen(
                                 modifier = Modifier
                                     .size(qrSize)
                                     .clip(RoundedCornerShape(22.dp))
-                                    .background(if (qr != null) Color.White else MaterialTheme.colorScheme.surfaceContainerHighest)
-                                    .border(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.45f), RoundedCornerShape(22.dp))
+                                    .background(if (qr != null) Color.White else MaterialTheme.colorScheme.surfaceVariant)
+                                    .border(1.dp, MaterialTheme.colorScheme.borderVariant.copy(alpha = 0.45f), RoundedCornerShape(22.dp))
                                     .padding(if (qr != null) 5.dp else 8.dp),
                                 contentAlignment = Alignment.Center,
                             ) {
@@ -169,7 +172,7 @@ fun ReceiveScreen(
                                         modifier = Modifier.fillMaxSize(),
                                     )
                                 } else if (state.serverStatus == ServerStatus.STARTING) {
-                                    CircularProgressIndicator(modifier = Modifier.size(26.dp), strokeWidth = 3.dp)
+                                    BeamSpinner(modifier = Modifier.size(26.dp), strokeWidth = 3.dp)
                                 } else {
                                     Text(
                                         text = "No Wi-Fi address yet. Open Hotspot.",
@@ -190,7 +193,7 @@ fun ReceiveScreen(
                             )
 
                             if (state.pinActive) {
-                                Surface(
+                                BeamSurface(
                                     shape = RoundedCornerShape(20.dp),
                                     color = MaterialTheme.colorScheme.primaryContainer,
                                     contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
@@ -251,7 +254,7 @@ fun ReceiveScreen(
                             wifiSummary?.let { summary ->
                                 BeamPill(
                                     text = "Wi-Fi: $summary",
-                                    containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+                                    containerColor = MaterialTheme.colorScheme.surfaceVariant,
                                     contentColor = MaterialTheme.colorScheme.primary,
                                 )
                             }
@@ -271,15 +274,15 @@ fun ReceiveScreen(
                         }
                     }
 
-                    Surface(
+                    BeamSurface(
                         modifier = Modifier
                             .weight(1f)
                             .fillMaxHeight(),
                         shape = RoundedCornerShape(28.dp),
-                        color = MaterialTheme.colorScheme.surfaceContainer,
+                        color = MaterialTheme.colorScheme.surfaceVariant,
                         contentColor = MaterialTheme.colorScheme.onSurface,
                         tonalElevation = 2.dp,
-                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.45f)),
+                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.borderVariant.copy(alpha = 0.45f)),
                     ) {
                         Column(
                             modifier = Modifier
@@ -341,7 +344,6 @@ fun ReceiveScreen(
                 }
             }
         }
-    }
 }
 
 @Composable
@@ -349,9 +351,9 @@ private fun ActiveUploadRow(upload: UploadProgress, index: Int) {
     val colors = MaterialTheme.colorScheme
     val fraction = if (upload.sizeBytes > 0L) upload.offset.toFloat() / upload.sizeBytes.toFloat() else 1f
     val paused = upload.speedBytesPerSecond <= 0.0 && upload.offset < upload.sizeBytes
-    Surface(
+    BeamSurface(
         shape = RoundedCornerShape(20.dp),
-        color = colors.surfaceContainerHigh,
+        color = colors.surfaceVariant,
         contentColor = colors.onSurface,
         border = BorderStroke(1.dp, colors.primary.copy(alpha = 0.32f)),
         modifier = Modifier
@@ -401,11 +403,11 @@ private fun ActiveUploadRow(upload: UploadProgress, index: Int) {
 private fun ArrivalRow(file: BeamFile, index: Int, isNewest: Boolean) {
     val colors = MaterialTheme.colorScheme
     val thumbnail by rememberThumbnail(file)
-    Surface(
+    BeamSurface(
         shape = RoundedCornerShape(20.dp),
-        color = colors.surfaceContainerHigh,
+        color = colors.surfaceVariant,
         contentColor = colors.onSurface,
-        border = BorderStroke(1.dp, colors.outlineVariant.copy(alpha = 0.35f)),
+        border = BorderStroke(1.dp, colors.borderVariant.copy(alpha = 0.35f)),
         modifier = Modifier
             .fillMaxWidth()
             .beamItemAppear(index),
@@ -419,7 +421,7 @@ private fun ArrivalRow(file: BeamFile, index: Int, isNewest: Boolean) {
                 modifier = Modifier
                     .size(width = 88.dp, height = 58.dp)
                     .clip(RoundedCornerShape(14.dp))
-                    .background(colors.surfaceContainerLowest),
+                    .background(colors.surface),
                 contentAlignment = Alignment.Center,
             ) {
                 val bitmap = thumbnail

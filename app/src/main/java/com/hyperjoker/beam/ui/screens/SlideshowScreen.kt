@@ -19,10 +19,10 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Warning
-import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.Icon
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
+import androidx.tv.material3.Icon
+import androidx.tv.material3.MaterialTheme
+import com.hyperjoker.beam.ui.components.BeamSpinner
+import androidx.tv.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -335,7 +335,7 @@ private fun PhotoSlide(file: BeamFile, modifier: Modifier = Modifier) {
                 modifier = Modifier.fillMaxSize(),
             )
 
-            ImageLoadState.Loading -> CircularProgressIndicator(color = Color.White.copy(alpha = 0.8f))
+            ImageLoadState.Loading -> BeamSpinner(modifier = Modifier.size(44.dp), color = Color.White.copy(alpha = 0.8f))
 
             ImageLoadState.Failed -> Column(
                 modifier = Modifier

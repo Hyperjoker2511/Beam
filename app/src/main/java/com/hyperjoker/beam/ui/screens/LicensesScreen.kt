@@ -2,7 +2,6 @@ package com.hyperjoker.beam.ui.screens
 
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -12,9 +11,9 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
-import androidx.compose.material3.Text
+import androidx.tv.material3.MaterialTheme
+import com.hyperjoker.beam.ui.components.BeamSurface
+import androidx.tv.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
@@ -24,7 +23,6 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.hyperjoker.beam.ui.components.BeamBackground
 import com.hyperjoker.beam.ui.components.BeamPill
 import com.hyperjoker.beam.ui.components.ScreenHeader
 import kotlinx.coroutines.delay
@@ -40,7 +38,7 @@ private data class LicenseEntry(
 private val libraries = listOf(
     LicenseEntry(
         name = "Beam",
-        version = "1.1.2",
+        version = "1.2.0",
         license = "MIT",
         note = "Copyright (c) 2026 Hyperjoker2511. Free to use, change and share.",
         url = "github.com/Hyperjoker2511",
@@ -53,10 +51,10 @@ private val libraries = listOf(
         url = "kotlinlang.org",
     ),
     LicenseEntry(
-        name = "Jetpack Compose and Material 3",
-        version = "Compose BOM 2025.06.01",
+        name = "Jetpack Compose and TV Material 3",
+        version = "Compose BOM 2026.02.00 / TV Material 1.1.0",
         license = "Apache 2.0",
-        note = "Declarative UI toolkit and Material 3 design components.",
+        note = "Declarative UI toolkit and Material 3 design components for TV.",
         url = "developer.android.com/jetpack/compose",
     ),
     LicenseEntry(
@@ -126,16 +124,7 @@ fun LicensesScreen(
         runCatching { backFocus.requestFocus() }
     }
 
-    BeamBackground(modifier = modifier) {
-        BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
-            val horizontalMargin = (maxWidth * 0.045f).coerceIn(24.dp, 72.dp)
-            val verticalMargin = (maxHeight * 0.055f).coerceIn(18.dp, 56.dp)
-
-            Column(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .padding(horizontal = horizontalMargin, vertical = verticalMargin),
-            ) {
+    Column(modifier = modifier.fillMaxSize()) {
                 ScreenHeader(
                     title = "Open-source licenses",
                     onBack = onBack,
@@ -161,11 +150,11 @@ fun LicensesScreen(
                         LicenseCard(library)
                     }
 
-                    Surface(
+                    BeamSurface(
                         modifier = Modifier.fillMaxWidth(),
                         shape = RoundedCornerShape(22.dp),
-                        color = colors.surfaceContainer,
-                        border = BorderStroke(1.dp, colors.outlineVariant.copy(alpha = 0.42f)),
+                        color = colors.surfaceVariant,
+                        border = BorderStroke(1.dp, colors.borderVariant.copy(alpha = 0.42f)),
                     ) {
                         Column(
                             modifier = Modifier.padding(18.dp),
@@ -189,19 +178,17 @@ fun LicensesScreen(
 
                     Spacer(Modifier.height(8.dp))
                 }
-            }
-        }
     }
 }
 
 @Composable
 private fun LicenseCard(entry: LicenseEntry) {
     val colors = MaterialTheme.colorScheme
-    Surface(
+    BeamSurface(
         modifier = Modifier.fillMaxWidth(),
         shape = RoundedCornerShape(24.dp),
-        color = colors.surfaceContainer,
-        border = BorderStroke(1.dp, colors.outlineVariant.copy(alpha = 0.48f)),
+        color = colors.surfaceVariant,
+        border = BorderStroke(1.dp, colors.borderVariant.copy(alpha = 0.48f)),
     ) {
         Column(
             modifier = Modifier.padding(18.dp),

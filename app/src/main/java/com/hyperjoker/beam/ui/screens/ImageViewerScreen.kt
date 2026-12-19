@@ -22,11 +22,11 @@ import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.Send
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Warning
-import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.Icon
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
-import androidx.compose.material3.Text
+import androidx.tv.material3.Icon
+import androidx.tv.material3.MaterialTheme
+import com.hyperjoker.beam.ui.components.BeamSpinner
+import com.hyperjoker.beam.ui.components.BeamSurface
+import androidx.tv.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -101,7 +101,7 @@ fun ImageViewerScreen(
                 )
             }
 
-            ImageLoadState.Loading -> Surface(
+            ImageLoadState.Loading -> BeamSurface(
                 modifier = Modifier.align(Alignment.Center),
                 shape = RoundedCornerShape(22.dp),
                 color = Color.Black.copy(alpha = 0.55f),
@@ -112,7 +112,7 @@ fun ImageViewerScreen(
                     horizontalAlignment = Alignment.CenterHorizontally,
                     verticalArrangement = Arrangement.spacedBy(12.dp),
                 ) {
-                    CircularProgressIndicator(color = colors.primary)
+                    BeamSpinner(modifier = Modifier.size(40.dp), color = colors.primary)
                     Text(
                         text = "Loading photo...",
                         style = MaterialTheme.typography.bodyLarge,
@@ -182,7 +182,7 @@ fun ImageViewerScreen(
                 icon = Icons.AutoMirrored.Filled.Send,
             )
             Spacer(Modifier.weight(1f))
-            Surface(
+            BeamSurface(
                 shape = RoundedCornerShape(18.dp),
                 color = Color.Black.copy(alpha = 0.46f),
                 border = BorderStroke(1.dp, Color.White.copy(alpha = 0.14f)),

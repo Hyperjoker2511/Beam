@@ -41,13 +41,9 @@ import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Notifications
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Star
-import androidx.compose.material3.Icon
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.SnackbarDuration
-import androidx.compose.material3.SnackbarHost
-import androidx.compose.material3.SnackbarHostState
-import androidx.compose.material3.Surface
-import androidx.compose.material3.Text
+import androidx.tv.material3.Icon
+import androidx.tv.material3.MaterialTheme
+import androidx.tv.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -73,8 +69,11 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.hyperjoker.beam.core.FileKind
 import com.hyperjoker.beam.data.BeamFile
 import com.hyperjoker.beam.ui.components.BeamChipButton
+import com.hyperjoker.beam.ui.components.BeamDestination
 import com.hyperjoker.beam.ui.components.BeamDialog
+import com.hyperjoker.beam.ui.components.BeamSurface
 import com.hyperjoker.beam.ui.components.LocalBeamMotion
+import com.hyperjoker.beam.ui.components.TvScreenFrame
 import com.hyperjoker.beam.ui.screens.HotspotScreen
 import com.hyperjoker.beam.ui.screens.ImageViewerScreen
 import com.hyperjoker.beam.ui.screens.InboxScreen
@@ -120,6 +119,23 @@ private fun screenDepth(screen: BeamScreen): Int = when (screen) {
     is BeamScreen.Viewer, is BeamScreen.Player, BeamScreen.Share -> 2
 }
 
+private fun railDestination(screen: BeamScreen): BeamDestination? = when (screen) {
+    BeamScreen.Inbox -> BeamDestination.INBOX
+    BeamScreen.Share -> BeamDestination.SEND
+    BeamScreen.Receive -> BeamDestination.RECEIVE
+    BeamScreen.Hotspot -> BeamDestination.HOTSPOT
+    BeamScreen.Settings -> BeamDestination.SETTINGS
+    else -> null
+}
+
+private fun destinationScreen(destination: BeamDestination): BeamScreen = when (destination) {
+    BeamDestination.INBOX -> BeamScreen.Inbox
+    BeamDestination.SEND -> BeamScreen.Share
+    BeamDestination.RECEIVE -> BeamScreen.Receive
+    BeamDestination.HOTSPOT -> BeamScreen.Hotspot
+    BeamDestination.SETTINGS -> BeamScreen.Settings
+}
+
 /**
  * App root: back stack, ColorOS-style screen motion, dialogs, snackbar,
  * note popups and shared-element photo opening.
@@ -140,7 +156,7 @@ fun BeamApp(
     var actionFile by remember { mutableStateOf<BeamFile?>(null) }
     var notePopup by remember { mutableStateOf<String?>(null) }
     var startedOnce by remember { mutableStateOf(false) }
-    val snackbarHostState = remember { SnackbarHostState() }
+    var banner by remember { mutableStateOf<String?>(null) }
 
     fun push(screen: BeamScreen) {
         if (backStack.lastOrNull() != screen) {
@@ -152,6 +168,14 @@ fun BeamApp(
         if (backStack.size > 1) {
             backStack.removeAt(backStack.lastIndex)
         }
+    }
+
+    fun navigateTo(destination: BeamDestination) {
+        val target = destinationScreen(destination)
+        if (backStack.lastOrNull() == target) return
+        backStack.clear()
+        backStack.add(BeamScreen.Inbox)
+        if (target != BeamScreen.Inbox) backStack.add(target)
     }
 
     fun openFile(file: BeamFile) {
@@ -221,16 +245,18 @@ fun BeamApp(
     LaunchedEffect(viewModel) {
         launch {
             viewModel.messages.collectLatest { message ->
-                snackbarHostState.currentSnackbarData?.dismiss()
-                snackbarHostState.showSnackbar(
-                    message = message,
-                    duration = SnackbarDuration.Short,
-                )
+                banner = message
             }
         }
         launch {
             viewModel.noteEvents.collect { text -> notePopup = text }
         }
+    }
+
+    LaunchedEffect(banner) {
+        val message = banner ?: return@LaunchedEffect
+        delay(3200)
+        if (banner == message) banner = null
     }
 
     // The owner used Receive mode before: open it right away and try the saved network.
@@ -251,10 +277,15 @@ fun BeamApp(
         else -> null
     }
 
-    Box(
-        modifier = modifier
-            .fillMaxSize()
-            .background(MaterialTheme.colorScheme.background),
+    val immersive = current is BeamScreen.Viewer ||
+        current is BeamScreen.Player ||
+        current is BeamScreen.Slideshow ||
+        current is BeamScreen.Frame
+    TvScreenFrame(
+        selected = railDestination(current),
+        onNavigate = { destination -> navigateTo(destination) },
+        inset = !immersive,
+        modifier = modifier,
     ) {
         SharedTransitionLayout(modifier = Modifier.fillMaxSize()) {
             AnimatedContent(
@@ -301,13 +332,9 @@ fun BeamApp(
                         onOpenFile = { openFile(it) },
                         onFileActions = { actionFile = it },
                         onRequestClearAll = { dialog = DialogState.ClearAll },
-                        onOpenSettings = { push(BeamScreen.Settings) },
-                        onOpenReceive = { push(BeamScreen.Receive) },
                         onOpenHotspot = { push(BeamScreen.Hotspot) },
-                        onOpenFrame = { push(BeamScreen.Frame) },
                         onCreateShare = { ids -> sendToDevice(ids) },
                         onRefreshStorage = { viewModel.refreshStorage() },
-                        onRequestExit = { dialog = DialogState.Exit },
                         sharedTransitionScope = this@SharedTransitionLayout,
                         animatedVisibilityScope = this@AnimatedContent,
                     )
@@ -354,6 +381,8 @@ fun BeamApp(
                     BeamScreen.Share -> ShareScreen(
                         state = state,
                         onBack = { goBack() },
+                        onCreateShare = { ids -> sendToDevice(ids) },
+                        onOpenInbox = { navigateTo(BeamDestination.INBOX) },
                     )
 
                     BeamScreen.Frame -> PhotoFrameScreen(
@@ -387,21 +416,19 @@ fun BeamApp(
             }
         }
 
-        // Small new-file badge message and other short notices.
-        SnackbarHost(
-            hostState = snackbarHostState,
-            modifier = Modifier
-                .align(Alignment.BottomCenter)
-                .padding(horizontal = 24.dp, vertical = 22.dp),
-        ) { data ->
+        // Short notice for new files and other messages.
+        val message = banner
+        if (message != null) {
             val colors = MaterialTheme.colorScheme
-            Surface(
+            BeamSurface(
+                modifier = Modifier
+                    .align(Alignment.BottomCenter)
+                    .padding(horizontal = 24.dp, vertical = 18.dp),
                 shape = RoundedCornerShape(50),
                 color = colors.inverseSurface,
                 contentColor = colors.inverseOnSurface,
                 tonalElevation = 6.dp,
-                shadowElevation = 14.dp,
-                border = BorderStroke(1.dp, colors.outlineVariant.copy(alpha = 0.5f)),
+                border = BorderStroke(1.dp, colors.borderVariant.copy(alpha = 0.5f)),
             ) {
                 Row(
                     modifier = Modifier.padding(horizontal = 20.dp, vertical = 12.dp),
@@ -414,7 +441,7 @@ fun BeamApp(
                         modifier = Modifier.size(18.dp),
                     )
                     Text(
-                        text = data.visuals.message,
+                        text = message,
                         style = MaterialTheme.typography.titleSmall,
                         maxLines = 2,
                         overflow = TextOverflow.Ellipsis,
@@ -568,7 +595,7 @@ private fun DetailsDialog(
                 .pointerInput(Unit) { detectTapGestures(onTap = { onClose() }) },
             contentAlignment = Alignment.Center,
         ) {
-            Surface(
+            BeamSurface(
                 modifier = Modifier
                     .padding(24.dp)
                     .widthIn(max = 560.dp)
@@ -580,11 +607,11 @@ private fun DetailsDialog(
                     }
                     .pointerInput(Unit) { detectTapGestures(onTap = {}) },
                 shape = RoundedCornerShape(30.dp),
-                color = colors.surfaceContainerHigh,
+                color = colors.surfaceVariant,
                 contentColor = colors.onSurface,
                 tonalElevation = 6.dp,
                 shadowElevation = 24.dp,
-                border = BorderStroke(1.dp, colors.outlineVariant.copy(alpha = 0.7f)),
+                border = BorderStroke(1.dp, colors.borderVariant.copy(alpha = 0.7f)),
             ) {
                 Column(
                     modifier = Modifier.padding(26.dp),
@@ -678,7 +705,7 @@ private fun FileActionsDialog(
                 .pointerInput(Unit) { detectTapGestures(onTap = { onClose() }) },
             contentAlignment = Alignment.Center,
         ) {
-            Surface(
+            BeamSurface(
                 modifier = Modifier
                     .padding(20.dp)
                     .widthIn(max = 520.dp)
@@ -690,11 +717,11 @@ private fun FileActionsDialog(
                     }
                     .pointerInput(Unit) { detectTapGestures(onTap = {}) },
                 shape = RoundedCornerShape(30.dp),
-                color = colors.surfaceContainerHigh,
+                color = colors.surfaceVariant,
                 contentColor = colors.onSurface,
                 tonalElevation = 6.dp,
                 shadowElevation = 24.dp,
-                border = BorderStroke(1.dp, colors.outlineVariant.copy(alpha = 0.7f)),
+                border = BorderStroke(1.dp, colors.borderVariant.copy(alpha = 0.7f)),
             ) {
                 Column(
                     modifier = Modifier.padding(horizontal = 22.dp, vertical = 18.dp),
