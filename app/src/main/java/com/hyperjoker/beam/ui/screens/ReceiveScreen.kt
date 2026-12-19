@@ -172,7 +172,7 @@ fun ReceiveScreen(
                                     CircularProgressIndicator(modifier = Modifier.size(26.dp), strokeWidth = 3.dp)
                                 } else {
                                     Text(
-                                        text = "No Wi-Fi address yet. Use Hotspot / Wi-Fi.",
+                                        text = "No Wi-Fi address yet. Open Hotspot.",
                                         style = MaterialTheme.typography.labelMedium,
                                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                                         textAlign = TextAlign.Center,
@@ -263,7 +263,7 @@ fun ReceiveScreen(
                             )
 
                             BeamChipButton(
-                                text = "Hotspot / Wi-Fi",
+                                text = "Hotspot",
                                 onClick = onOpenHotspot,
                                 emphasized = true,
                                 modifier = Modifier.fillMaxWidth(),

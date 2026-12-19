@@ -723,12 +723,12 @@ private fun HotspotCard(onOpenHotspot: () -> Unit) {
     val colors = MaterialTheme.colorScheme
     SettingsCard(title = "WI-FI & HOTSPOT", icon = Icons.Filled.Share) {
         Text(
-            text = "Use a phone hotspot, or let the TV join Wi-Fi for you.",
+            text = "Share with a hotspot in three simple steps.",
             style = MaterialTheme.typography.titleMedium,
             color = colors.onSurface,
         )
         Text(
-            text = "Open Hotspot / Wi-Fi to scan nearby networks, type the hotspot name with the remote, or start a TV hotspot. Beam reminds you before the one-time Android allow dialog.",
+            text = "Turn on the hotspot, scan the big QR code on your phone, then wait for the file. If the TV cannot share a hotspot, connect it to your phone hotspot. Beam reminds you before the one-time Android allow dialog.",
             style = MaterialTheme.typography.bodyMedium,
             color = colors.onSurfaceVariant,
         )
@@ -737,7 +737,7 @@ private fun HotspotCard(onOpenHotspot: () -> Unit) {
             verticalAlignment = Alignment.CenterVertically,
         ) {
             BeamChipButton(
-                text = "Hotspot / Wi-Fi",
+                text = "Open hotspot",
                 onClick = onOpenHotspot,
                 emphasized = true,
             )

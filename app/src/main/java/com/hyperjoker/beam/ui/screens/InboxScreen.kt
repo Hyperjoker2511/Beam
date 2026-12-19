@@ -551,7 +551,7 @@ private fun ConnectPanel(
                         }
                         if (state.serverStatus == ServerStatus.RUNNING && address == null) {
                             Text(
-                                text = "Use a phone hotspot if your home has no Wi-Fi.",
+                                text = "No home Wi-Fi? Open Hotspot to share in three steps.",
                                 style = MaterialTheme.typography.bodySmall,
                                 color = colors.onSurfaceVariant,
                             )
@@ -566,7 +566,7 @@ private fun ConnectPanel(
                     }
                 }
                 BeamChipButton(
-                    text = "Hotspot / Wi-Fi",
+                    text = "Hotspot",
                     onClick = onOpenHotspot,
                     modifier = Modifier.fillMaxWidth(),
                     emphasized = address == null,

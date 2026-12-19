@@ -181,7 +181,7 @@ class WifiHotspotManager(
                 it.copy(
                     phase = WifiPhase.FAILED,
                     networks = emptyList(),
-                    message = "This TV does not have Wi-Fi. You can still use a cable or the phone hotspot guide.",
+                    message = "This TV does not have Wi-Fi. Connect it to a phone hotspot or a cable.",
                 )
             }
             return
@@ -266,11 +266,11 @@ class WifiHotspotManager(
             if (finished && wasScanning) {
                 message = when {
                     networks.isNotEmpty() -> null
-                    timedOut -> "No Wi-Fi networks answered. Make sure the phone's hotspot is on and near the TV. If the hotspot name is hidden, type it by hand below."
+                    timedOut -> "No Wi-Fi networks answered. Make sure the phone's hotspot is on and near the TV. If the hotspot name is hidden, type its name by hand."
                     locationServicesOff() ->
                         "No Wi-Fi networks found. Turn on Location in the TV settings, make sure the phone's hotspot is on, then tap Scan again."
                     else ->
-                        "No Wi-Fi networks found. Make sure the phone's hotspot is on and near the TV. If the hotspot name is hidden, type it by hand below."
+                        "No Wi-Fi networks found. Make sure the phone's hotspot is on and near the TV. If the hotspot name is hidden, type its name by hand."
                 }
             }
             state.copy(
@@ -432,7 +432,7 @@ class WifiHotspotManager(
         } catch (e: Exception) {
             fail(
                 ssid,
-                "The TV could not join \"$ssid\". Open the TV's Wi-Fi settings once, or use the phone hotspot guide below.",
+                "The TV could not join \"$ssid\". Check the password, or open the TV's Wi-Fi settings once.",
             )
         }
     }
@@ -752,7 +752,7 @@ class WifiHotspotManager(
                     }
                     scheduleJoinTimeout(
                         ssid,
-                        "The TV could not join the saved network \"$ssid\" automatically. Open Hotspot / Wi-Fi and join it again.",
+                        "The TV could not join the saved network \"$ssid\" automatically. Open Share by hotspot and join it again.",
                     )
                 }
             } catch (_: SecurityException) {
@@ -763,7 +763,7 @@ class WifiHotspotManager(
                 it.copy(
                     phase = WifiPhase.FAILED,
                     busySsid = ssid,
-                    message = "The saved network \"$ssid\" is not in the TV's Wi-Fi list any more. Open Hotspot / Wi-Fi and join it again.",
+                    message = "The saved network \"$ssid\" is not in the TV's Wi-Fi list any more. Open Share by hotspot and join it again.",
                 )
             }
         }
@@ -780,7 +780,7 @@ class WifiHotspotManager(
                 it.copy(
                     hotspotStarting = false,
                     hotspotRunning = false,
-                    hotspotMessage = "This TV does not have Wi-Fi, so it cannot share a hotspot. Use the phone hotspot guide below.",
+                    hotspotMessage = "This TV does not have Wi-Fi, so it cannot share a hotspot. Use your phone hotspot instead.",
                 )
             }
             return
@@ -790,7 +790,7 @@ class WifiHotspotManager(
                 it.copy(
                     hotspotStarting = false,
                     hotspotRunning = false,
-                    hotspotMessage = "Permission denied. Allow Nearby devices (or Location on older Android) for Beam in the TV settings, or use the phone hotspot guide below.",
+                    hotspotMessage = "Permission denied. Allow Nearby devices (or Location on older Android) for Beam in the TV settings, then try again.",
                 )
             }
             return
@@ -872,7 +872,7 @@ class WifiHotspotManager(
                 it.copy(
                     hotspotStarting = false,
                     hotspotRunning = false,
-                    hotspotMessage = "Permission denied. Allow Nearby devices (or Location on older Android) for Beam in the TV settings, or use the phone hotspot guide below.",
+                    hotspotMessage = "Permission denied. Allow Nearby devices (or Location on older Android) for Beam in the TV settings, then try again.",
                 )
             }
         } catch (e: Exception) {
@@ -880,7 +880,7 @@ class WifiHotspotManager(
                 it.copy(
                     hotspotStarting = false,
                     hotspotRunning = false,
-                    hotspotMessage = "This TV could not start its own hotspot. Use the phone hotspot guide below.",
+                    hotspotMessage = "This TV could not start its own hotspot. Use your phone hotspot instead.",
                 )
             }
         }
@@ -902,13 +902,13 @@ class WifiHotspotManager(
 
     private fun tvHotspotFailure(reason: Int): String = when (reason) {
         WifiManager.LocalOnlyHotspotCallback.ERROR_INCOMPATIBLE_MODE ->
-            "This TV cannot start a hotspot right now. Check that Wi-Fi is on, or use the phone hotspot guide below."
+            "This TV cannot start a hotspot right now. Check that Wi-Fi is on, then try again."
         WifiManager.LocalOnlyHotspotCallback.ERROR_NO_CHANNEL ->
-            "No free Wi-Fi channel for the TV hotspot. Try again in a moment, or use the phone hotspot guide below."
+            "No free Wi-Fi channel for the TV hotspot. Try again in a moment."
         WifiManager.LocalOnlyHotspotCallback.ERROR_TETHERING_DISALLOWED ->
-            "This TV is not allowed to share a hotspot. Use the phone hotspot guide below."
+            "This TV is not allowed to share a hotspot. Use your phone hotspot instead."
         else ->
-            "This TV could not start its own hotspot. The TV maker may block hotspots, or permission may be off. Use the phone hotspot guide below."
+            "This TV could not start its own hotspot. The TV maker may block hotspots, or permission may be off."
     }
 
     // ----------------------------------------------------------- Lifecycle
