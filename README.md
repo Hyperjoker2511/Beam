@@ -5,7 +5,7 @@
 Send photos, videos and files from your phone to your Android TV over your Wi-Fi. No app is needed on the phone. No ads, no tracking, no accounts.
 
 - **Owner:** GitHub user [Hyperjoker2511](https://github.com/Hyperjoker2511)
-- **Package:** `com.hyperjoker.beam` — version 1.1.0 (versionCode 2), minSdk 26, targetSdk 36
+- **Package:** `com.hyperjoker.beam` — version 1.1.1 (versionCode 3), minSdk 26, targetSdk 36
 - **License:** MIT (see [`LICENSE`](LICENSE))
 
 Beam runs a small web server on the TV. The TV shows a link and a QR code. Open the link on your phone, pick your files, and tap Send. The page works without internet: its CSS and JavaScript are inside the APK. No CDN, no web fonts, no external requests.
@@ -68,12 +68,12 @@ Get a signed APK from the [Releases](../../releases) page.
 
 | APK | For | Notes |
 | --- | --- | --- |
-| `Beam-1.1.0.apk` | Android TV 8.0 (API 26) and newer | One APK for phones, tablets and TV. No ABI split. |
+| `Beam-debug.apk` | Android TV 8.0 (API 26) and newer | One APK for phones, tablets and TV. No ABI split. |
 
 Install it with a file manager on the TV, with the TV's Downloader app, or with ADB:
 
 ```
-adb install -r Beam-1.1.0.apk
+adb install -r Beam-debug.apk
 ```
 
 A debug APK from the build steps below installs the same way.
@@ -231,7 +231,9 @@ Beam is MIT licensed. It uses Kotlin, Jetpack Compose, Material 3, AndroidX Core
 
 ## Status
 
-**1.1.0** — adds resumable uploads, live speed, hotspot / Wi-Fi join, TV-to-device sharing, PIN, Receive mode, slideshow / photo frame, text notes, save-location choice and free-space checks. Unit tests and the debug build pass locally. Real-device checks on a 720p TV, a 4K TV and a Jio set-top box are still needed; add screenshots after those checks.
+**1.1.1** — makes the home QR larger and sharper with the address beside it, adds smooth Material 3 screen motion, focus highlight pulses and list item animations, and fixes Wi-Fi detection with ConnectivityManager so a connected TV box shows its network and starts the server without asking for a password.
+
+**1.1.0** — adds resumable uploads, live speed, hotspot / Wi-Fi join, TV-to-device sharing, PIN, Receive mode, slideshow / photo frame, text notes, save-location choice and free-space checks.
 
 ## License
 

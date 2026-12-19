@@ -3,6 +3,8 @@ package com.hyperjoker.beam.ui
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibilityScope
+import androidx.compose.animation.EnterTransition
+import androidx.compose.animation.ExitTransition
 import androidx.compose.animation.ExperimentalSharedTransitionApi
 import androidx.compose.animation.SharedTransitionLayout
 import androidx.compose.animation.SharedTransitionScope
@@ -72,6 +74,7 @@ import com.hyperjoker.beam.core.FileKind
 import com.hyperjoker.beam.data.BeamFile
 import com.hyperjoker.beam.ui.components.BeamChipButton
 import com.hyperjoker.beam.ui.components.BeamDialog
+import com.hyperjoker.beam.ui.components.LocalBeamMotion
 import com.hyperjoker.beam.ui.screens.HotspotScreen
 import com.hyperjoker.beam.ui.screens.ImageViewerScreen
 import com.hyperjoker.beam.ui.screens.InboxScreen
@@ -240,8 +243,10 @@ fun BeamApp(
         }
     }
 
+    val motionEnabled = LocalBeamMotion.current
     val wifiSummary = when {
         wifi.phase == WifiPhase.JOINING && wifi.busySsid != null -> "Joining ${wifi.busySsid}..."
+        wifi.connected -> wifi.connectionName ?: wifi.connectedSsid ?: "Connected"
         wifi.connectedSsid != null -> wifi.connectedSsid
         else -> null
     }
@@ -256,6 +261,9 @@ fun BeamApp(
                 targetState = current,
                 modifier = Modifier.fillMaxSize(),
                 transitionSpec = {
+                    if (!motionEnabled) {
+                        return@AnimatedContent EnterTransition.None togetherWith ExitTransition.None
+                    }
                     val forward = screenDepth(targetState) > screenDepth(initialState)
                     val openingPhoto = targetState is BeamScreen.Viewer
                     val closingPhoto = initialState is BeamScreen.Viewer

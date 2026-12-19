@@ -22,7 +22,8 @@ object QrCode {
             val hints = mapOf(
                 EncodeHintType.CHARACTER_SET to "UTF-8",
                 EncodeHintType.ERROR_CORRECTION to ErrorCorrectionLevel.M,
-                EncodeHintType.MARGIN to 1,
+                // Four dark-on-white modules keep the quiet zone scannable on TV screens.
+                EncodeHintType.MARGIN to 4,
             )
             val matrix = QRCodeWriter().encode(content, BarcodeFormat.QR_CODE, sizePx, sizePx, hints)
             val width = matrix.width

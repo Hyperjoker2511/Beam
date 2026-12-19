@@ -18,7 +18,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Warning
@@ -47,6 +47,7 @@ import com.hyperjoker.beam.ui.components.BeamBackground
 import com.hyperjoker.beam.ui.components.BeamPill
 import com.hyperjoker.beam.ui.components.KeepScreenOn
 import com.hyperjoker.beam.ui.components.ScreenHeader
+import com.hyperjoker.beam.ui.components.beamItemAppear
 import com.hyperjoker.beam.util.Formatters
 import com.hyperjoker.beam.util.QrCode
 import kotlinx.coroutines.Dispatchers
@@ -282,8 +283,8 @@ fun ShareScreen(
                                 contentPadding = PaddingValues(bottom = 12.dp),
                                 verticalArrangement = Arrangement.spacedBy(10.dp),
                             ) {
-                                items(shared, key = { it.id }) { file ->
-                                    SharedFileRow(file)
+                                itemsIndexed(shared, key = { _, file -> file.id }) { index, file ->
+                                    SharedFileRow(file = file, index = index)
                                 }
                             }
                         }
@@ -295,13 +296,15 @@ fun ShareScreen(
 }
 
 @Composable
-private fun SharedFileRow(file: BeamFile) {
+private fun SharedFileRow(file: BeamFile, index: Int) {
     val colors = MaterialTheme.colorScheme
     Surface(
         shape = RoundedCornerShape(18.dp),
         color = colors.surfaceContainerHigh,
         contentColor = colors.onSurface,
-        modifier = Modifier.fillMaxWidth(),
+        modifier = Modifier
+            .fillMaxWidth()
+            .beamItemAppear(index),
     ) {
         Row(
             modifier = Modifier.padding(horizontal = 14.dp, vertical = 11.dp),

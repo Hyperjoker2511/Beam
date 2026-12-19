@@ -74,6 +74,7 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.FilterQuality
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.graphicsLayer
@@ -83,6 +84,7 @@ import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -101,6 +103,8 @@ import com.hyperjoker.beam.ui.components.BeamChipButton
 import com.hyperjoker.beam.ui.components.BeamPill
 import com.hyperjoker.beam.ui.components.BeamProgressBar
 import com.hyperjoker.beam.ui.components.RailButton
+import com.hyperjoker.beam.ui.components.beamItemAppear
+import com.hyperjoker.beam.ui.components.rememberBeamPulse
 import com.hyperjoker.beam.ui.util.rememberThumbnail
 import com.hyperjoker.beam.util.Formatters
 import com.hyperjoker.beam.util.QrCode
@@ -150,7 +154,7 @@ fun InboxScreen(
             val horizontalMargin = (maxWidth * 0.045f).coerceIn(24.dp, 72.dp)
             val verticalMargin = (maxHeight * 0.055f).coerceIn(18.dp, 56.dp)
             val gap = if (narrowWidth) 18.dp else 24.dp
-            val panelWidth = (maxWidth * 0.25f).coerceIn(212.dp, 300.dp)
+            val panelWidth = (maxWidth * 0.36f).coerceIn(330.dp, 460.dp)
 
             Row(
                 modifier = Modifier
@@ -310,10 +314,18 @@ private fun ConnectPanel(
     val address = state.address
     val hasUploads = state.activeUploads.isNotEmpty()
     val shape = RoundedCornerShape(28.dp)
+    val density = LocalDensity.current
+    val qrSize = when {
+        hasUploads && compactHeight -> 148.dp
+        compactHeight -> 204.dp
+        hasUploads -> 220.dp
+        else -> 286.dp
+    }
+    val qrPx = with(density) { qrSize.roundToPx() }.coerceAtLeast(256)
 
-    val qr by produceState<ImageBitmap?>(initialValue = null, address) {
+    val qr by produceState<ImageBitmap?>(initialValue = null, address, qrPx) {
         value = if (address != null) {
-            withContext(Dispatchers.Default) { QrCode.generate(address, 640) }
+            withContext(Dispatchers.Default) { QrCode.generate(address, qrPx) }
         } else {
             null
         }
@@ -344,88 +356,99 @@ private fun ConnectPanel(
             )
             Spacer(Modifier.height(if (compactHeight) 8.dp else 12.dp))
 
-            val qrSize = when {
-                hasUploads && compactHeight -> 92.dp
-                compactHeight -> 132.dp
-                hasUploads -> 124.dp
-                else -> 176.dp
-            }
-            Box(
-                modifier = Modifier
-                    .size(qrSize)
-                    .clip(RoundedCornerShape(20.dp))
-                    .background(if (qr != null) Color.White else colors.surfaceContainerHighest)
-                    .border(1.dp, colors.outlineVariant.copy(alpha = 0.6f), RoundedCornerShape(20.dp))
-                    .padding(9.dp),
-                contentAlignment = Alignment.Center,
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(if (compactHeight) 12.dp else 16.dp),
             ) {
-                if (qr != null) {
-                    Image(
-                        bitmap = qr!!,
-                        contentDescription = "QR code for $address",
-                        contentScale = ContentScale.Fit,
-                        modifier = Modifier.fillMaxSize(),
-                    )
-                } else if (state.serverStatus == ServerStatus.STARTING) {
-                    CircularProgressIndicator(
-                        modifier = Modifier.size(28.dp),
-                        color = colors.primary,
-                        strokeWidth = 3.dp,
-                    )
-                } else {
-                    Column(
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                        verticalArrangement = Arrangement.spacedBy(6.dp),
-                    ) {
-                        Icon(
-                            imageVector = Icons.Filled.Warning,
-                            contentDescription = null,
-                            tint = colors.tertiary,
+                Box(
+                    modifier = Modifier
+                        .size(qrSize)
+                        .clip(RoundedCornerShape(18.dp))
+                        .background(if (qr != null) Color.White else colors.surfaceContainerHighest)
+                        .border(1.dp, colors.outlineVariant.copy(alpha = 0.5f), RoundedCornerShape(18.dp))
+                        .padding(if (qr != null) 5.dp else 8.dp),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    if (qr != null) {
+                        Image(
+                            bitmap = qr!!,
+                            contentDescription = "QR code for $address",
+                            contentScale = ContentScale.Fit,
+                            filterQuality = FilterQuality.None,
+                            modifier = Modifier.fillMaxSize(),
+                        )
+                    } else if (state.serverStatus == ServerStatus.STARTING) {
+                        CircularProgressIndicator(
                             modifier = Modifier.size(28.dp),
+                            color = colors.primary,
+                            strokeWidth = 3.dp,
                         )
-                        Text(
-                            text = if (state.serverStatus == ServerStatus.FAILED) "Server stopped" else "No Wi-Fi",
-                            style = MaterialTheme.typography.labelMedium,
-                            color = colors.onSurfaceVariant,
-                            textAlign = TextAlign.Center,
-                        )
+                    } else {
+                        Column(
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                            verticalArrangement = Arrangement.spacedBy(6.dp),
+                        ) {
+                            Icon(
+                                imageVector = Icons.Filled.Warning,
+                                contentDescription = null,
+                                tint = colors.tertiary,
+                                modifier = Modifier.size(28.dp),
+                            )
+                            Text(
+                                text = if (state.serverStatus == ServerStatus.FAILED) "Server stopped" else "No network",
+                                style = MaterialTheme.typography.labelMedium,
+                                color = colors.onSurfaceVariant,
+                                textAlign = TextAlign.Center,
+                            )
+                        }
                     }
+                }
+
+                Column(
+                    modifier = Modifier.weight(1f),
+                    verticalArrangement = Arrangement.spacedBy(if (compactHeight) 5.dp else 8.dp),
+                ) {
+                    Text(
+                        text = "OPEN ON YOUR PHONE",
+                        style = MaterialTheme.typography.labelSmall.copy(
+                            fontWeight = FontWeight.Bold,
+                            letterSpacing = 1.3.sp,
+                        ),
+                        color = colors.primary,
+                        maxLines = 2,
+                    )
+                    Text(
+                        text = address ?: when {
+                            state.serverStatus == ServerStatus.STARTING -> "Starting server..."
+                            state.serverStatus == ServerStatus.FAILED -> "Server is not running"
+                            else -> "Waiting for a network..."
+                        },
+                        style = when {
+                            address == null -> MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold, lineHeight = 23.sp)
+                            compactHeight -> MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold, lineHeight = 27.sp)
+                            else -> MaterialTheme.typography.headlineSmall.copy(fontWeight = FontWeight.Bold, lineHeight = 31.sp)
+                        },
+                        color = if (address != null) colors.onSurface else colors.onSurfaceVariant,
+                        maxLines = 5,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                    Text(
+                        text = if (address != null) {
+                            "Scan the QR or type this address on your phone."
+                        } else {
+                            "Connect the TV and your phone to the same Wi-Fi."
+                        },
+                        style = MaterialTheme.typography.bodySmall,
+                        color = colors.onSurfaceVariant,
+                        maxLines = 4,
+                        overflow = TextOverflow.Ellipsis,
+                    )
                 }
             }
 
-            Spacer(Modifier.height(if (compactHeight) 8.dp else 12.dp))
-
-            Text(
-                text = address ?: when {
-                    state.serverStatus == ServerStatus.STARTING -> "Starting server..."
-                    state.serverStatus == ServerStatus.FAILED -> "Server is not running"
-                    else -> "Waiting for Wi-Fi..."
-                },
-                style = MaterialTheme.typography.titleMedium.copy(
-                    fontWeight = FontWeight.Bold,
-                    lineHeight = 23.sp,
-                ),
-                color = if (address != null) colors.onSurface else colors.onSurfaceVariant,
-                textAlign = TextAlign.Center,
-                maxLines = 3,
-                overflow = TextOverflow.Ellipsis,
-            )
-            if (!hasUploads) {
-                Spacer(Modifier.height(4.dp))
-                Text(
-                    text = if (address != null) {
-                        "Scan the QR code or type this address on your phone."
-                    } else {
-                        "Connect the TV and your phone to the same Wi-Fi."
-                    },
-                    style = MaterialTheme.typography.bodySmall,
-                    color = colors.onSurfaceVariant,
-                    textAlign = TextAlign.Center,
-                    maxLines = 3,
-                    overflow = TextOverflow.Ellipsis,
-                )
-            } else {
-                Spacer(Modifier.height(6.dp))
+            if (hasUploads) {
+                Spacer(Modifier.height(if (compactHeight) 6.dp else 10.dp))
                 ActiveUploadsPanel(uploads = state.activeUploads, compact = compactHeight)
             }
 
@@ -825,23 +848,14 @@ private fun FileCard(
         label = "cardScale",
     )
 
-    // Cards rise in one after another on first show.
-    var appeared by remember { mutableStateOf(false) }
-    LaunchedEffect(Unit) {
-        delay(minOf(index, 10) * STAGGER_MS)
-        appeared = true
-    }
-    val rise by animateFloatAsState(
-        targetValue = if (appeared) 1f else 0f,
-        animationSpec = spring(dampingRatio = 0.86f, stiffness = 280f),
-        label = "cardRise",
-    )
+    val pulse = rememberBeamPulse(focused)
 
     val shape = RoundedCornerShape(22.dp)
     val borderColor by animateColorAsState(
-        targetValue = if (focused || selected) colors.primary else colors.outlineVariant.copy(alpha = 0.4f),
+        targetValue = if (selected) colors.primary else if (focused) colors.primary.copy(alpha = 0.6f) else colors.outlineVariant.copy(alpha = 0.4f),
         label = "cardBorder",
     )
+    val finalBorderColor = if (focused) colors.primary.copy(alpha = 0.58f + 0.42f * pulse) else borderColor
     val containerColor by animateColorAsState(
         targetValue = if (focused) colors.surfaceContainerHighest else colors.surfaceContainerHigh,
         label = "cardContainer",
@@ -849,15 +863,14 @@ private fun FileCard(
 
     Column(
         modifier = Modifier
+            .beamItemAppear(index)
             .graphicsLayer {
-                alpha = rise
-                translationY = (1f - rise) * 30.dp.toPx()
                 scaleX = scale
                 scaleY = scale
             }
             .clip(shape)
             .background(containerColor)
-            .border(if (focused) 2.dp else 1.dp, borderColor, shape)
+            .border(if (focused) 2.dp else 1.dp, finalBorderColor, shape)
             .then(if (focusRequester != null) Modifier.focusRequester(focusRequester) else Modifier)
             .onPreviewKeyEvent { event ->
                 if (event.type == KeyEventType.KeyUp && event.key == Key.Menu) {
@@ -1038,5 +1051,3 @@ private fun fileExtension(name: String): String {
     val extension = FileNames.extensionOf(name).uppercase(Locale.ROOT)
     return if (extension.isEmpty()) "FILE" else extension.take(5)
 }
-
-private const val STAGGER_MS = 42L

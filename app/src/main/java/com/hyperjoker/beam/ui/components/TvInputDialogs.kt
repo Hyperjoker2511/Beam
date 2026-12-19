@@ -270,10 +270,11 @@ private fun KeyboardKey(
     val interactionSource = remember { MutableInteractionSource() }
     val focused by interactionSource.collectIsFocusedAsState()
     val pressed by interactionSource.collectIsPressedAsState()
+    val pulse = rememberBeamPulse(focused)
     val scale by animateFloatAsState(
         targetValue = when {
             pressed -> 0.94f
-            focused -> 1.08f
+            focused -> 1.08f + 0.01f * pulse
             else -> 1f
         },
         animationSpec = spring(dampingRatio = 0.76f, stiffness = 540f),
@@ -297,7 +298,7 @@ private fun KeyboardKey(
             .background(container)
             .border(
                 width = if (focused) 2.dp else 1.dp,
-                color = if (focused) colors.onPrimary.copy(alpha = 0.8f) else colors.outlineVariant.copy(alpha = 0.45f),
+                color = if (focused) colors.onPrimary.copy(alpha = 0.55f + 0.45f * pulse) else colors.outlineVariant.copy(alpha = 0.45f),
                 shape = shape,
             )
             .then(if (focusRequester != null) Modifier.focusRequester(focusRequester) else Modifier)
@@ -483,10 +484,11 @@ private fun PinDigitKey(
     val interactionSource = remember { MutableInteractionSource() }
     val focused by interactionSource.collectIsFocusedAsState()
     val pressed by interactionSource.collectIsPressedAsState()
+    val pulse = rememberBeamPulse(focused)
     val scale by animateFloatAsState(
         targetValue = when {
             pressed -> 0.95f
-            focused -> 1.06f
+            focused -> 1.06f + 0.01f * pulse
             else -> 1f
         },
         animationSpec = spring(dampingRatio = 0.76f, stiffness = 540f),
@@ -510,7 +512,7 @@ private fun PinDigitKey(
             .background(container)
             .border(
                 width = if (focused) 2.dp else 1.dp,
-                color = if (focused) colors.onPrimary.copy(alpha = 0.8f) else colors.outlineVariant.copy(alpha = 0.45f),
+                color = if (focused) colors.onPrimary.copy(alpha = 0.55f + 0.45f * pulse) else colors.outlineVariant.copy(alpha = 0.45f),
                 shape = shape,
             )
             .then(if (focusRequester != null) Modifier.focusRequester(focusRequester) else Modifier)

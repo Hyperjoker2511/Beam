@@ -8,7 +8,11 @@ import android.content.Intent
 import android.content.IntentFilter
 import android.content.pm.PackageManager
 import android.location.LocationManager
+import android.net.ConnectivityManager
+import android.net.Network
+import android.net.NetworkCapabilities
 import android.net.wifi.SupplicantState
+import android.net.wifi.WifiInfo
 import android.net.wifi.WifiConfiguration
 import android.net.wifi.WifiManager
 import android.net.wifi.WifiNetworkSuggestion
@@ -22,6 +26,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
+import java.net.Inet4Address
 import java.util.Locale
 
 /** One Wi-Fi network or phone hotspot seen by the TV. */
@@ -40,6 +45,10 @@ data class WifiUiState(
     val phase: WifiPhase = WifiPhase.IDLE,
     val busySsid: String? = null,
     val connectedSsid: String? = null,
+    /** True when the box has a usable network, even if the SSID cannot be read. */
+    val connected: Boolean = false,
+    /** SSID when readable, otherwise "Connected" or "Ethernet". */
+    val connectionName: String? = null,
     val message: String? = null,
     val rememberedSsid: String? = null,
     val hotspotStarting: Boolean = false,
@@ -67,12 +76,15 @@ class WifiHotspotManager(
     private val appContext = context.applicationContext
     private val wifi: WifiManager? =
         appContext.getSystemService(Context.WIFI_SERVICE) as? WifiManager
+    private val connectivity: ConnectivityManager? =
+        appContext.getSystemService(Context.CONNECTIVITY_SERVICE) as? ConnectivityManager
     private val handler = Handler(Looper.getMainLooper())
 
     private val _state = MutableStateFlow(WifiUiState(rememberedSsid = settings.rememberedSsid))
     val state: StateFlow<WifiUiState> = _state.asStateFlow()
 
     private var receiverRegistered = false
+    private var networkCallback: ConnectivityManager.NetworkCallback? = null
     private var joinTimeout: Runnable? = null
     private var scanTimeout: Runnable? = null
     private var hotspotReservation: WifiManager.LocalOnlyHotspotReservation? = null
@@ -90,6 +102,7 @@ class WifiHotspotManager(
                         refreshScanResults(finished = true)
                     }
                     WifiManager.NETWORK_STATE_CHANGED_ACTION -> checkNow()
+                    ConnectivityManager.CONNECTIVITY_ACTION -> refreshConnectionState()
                     WifiManager.SUPPLICANT_STATE_CHANGED_ACTION -> handleSupplicant(intent)
                     WifiManager.WIFI_STATE_CHANGED_ACTION -> handleWifiState(intent)
                 }
@@ -101,6 +114,8 @@ class WifiHotspotManager(
 
     init {
         registerReceiver()
+        registerNetworkCallback()
+        refreshConnectionState()
     }
 
     private fun registerReceiver() {
@@ -110,10 +125,33 @@ class WifiHotspotManager(
             addAction(WifiManager.NETWORK_STATE_CHANGED_ACTION)
             addAction(WifiManager.SUPPLICANT_STATE_CHANGED_ACTION)
             addAction(WifiManager.WIFI_STATE_CHANGED_ACTION)
+            addAction(ConnectivityManager.CONNECTIVITY_ACTION)
         }
         runCatching {
             ContextCompat.registerReceiver(appContext, receiver, filter, ContextCompat.RECEIVER_EXPORTED)
             receiverRegistered = true
+        }
+    }
+
+    private fun registerNetworkCallback() {
+        val manager = connectivity ?: return
+        if (networkCallback != null) return
+        val callback = object : ConnectivityManager.NetworkCallback() {
+            override fun onAvailable(network: Network) {
+                handler.post { if (!closed) refreshConnectionState() }
+            }
+
+            override fun onLost(network: Network) {
+                handler.post { if (!closed) refreshConnectionState() }
+            }
+
+            override fun onCapabilitiesChanged(network: Network, capabilities: NetworkCapabilities) {
+                handler.post { if (!closed) refreshConnectionState() }
+            }
+        }
+        runCatching {
+            manager.registerDefaultNetworkCallback(callback)
+            networkCallback = callback
         }
     }
 
@@ -168,11 +206,14 @@ class WifiHotspotManager(
         val started = runCatching { manager.startScan() }.getOrDefault(false)
         if (!started) {
             val cached = readNetworks(manager)
+            val active = readActiveConnection()
             _state.update {
                 it.copy(
                     phase = WifiPhase.IDLE,
                     networks = cached,
-                    connectedSsid = currentSsid(manager) ?: it.connectedSsid,
+                    connected = active.usable,
+                    connectedSsid = if (active.usable) active.ssid else null,
+                    connectionName = if (active.usable) active.displayName() else null,
                     message = if (cached.isEmpty()) {
                         "Wi-Fi scan did not start. Wait a few seconds, then tap Scan again. If the phone's hotspot is on, keep it near the TV."
                     } else {
@@ -183,11 +224,14 @@ class WifiHotspotManager(
             return
         }
 
+        val active = readActiveConnection()
         _state.update {
             it.copy(
                 phase = WifiPhase.SCANNING,
                 message = null,
-                connectedSsid = currentSsid(manager) ?: it.connectedSsid,
+                connected = active.usable,
+                connectedSsid = if (active.usable) active.ssid else null,
+                connectionName = if (active.usable) active.displayName() else null,
             )
         }
         scheduleScanTimeout()
@@ -215,6 +259,7 @@ class WifiHotspotManager(
         val manager = wifi ?: return
         val networks = readNetworks(manager)
         val current = currentSsid(manager)
+        val active = readActiveConnection()
         _state.update { state ->
             val wasScanning = state.phase == WifiPhase.SCANNING
             var message = state.message
@@ -231,7 +276,9 @@ class WifiHotspotManager(
             state.copy(
                 networks = networks,
                 phase = if (wasScanning) WifiPhase.IDLE else state.phase,
-                connectedSsid = current ?: state.connectedSsid,
+                connected = active.usable,
+                connectedSsid = if (active.usable) active.ssid else null,
+                connectionName = if (active.usable) active.displayName() else null,
                 rememberedSsid = settings.rememberedSsid,
                 message = message,
             )
@@ -497,7 +544,13 @@ class WifiHotspotManager(
                     "Wi-Fi was turned off on the TV. Turn it on in the TV settings and try again.",
                 )
             } else {
-                _state.update { it.copy(connectedSsid = null) }
+                _state.update {
+                    it.copy(
+                        connected = false,
+                        connectedSsid = null,
+                        connectionName = null,
+                    )
+                }
             }
         }
     }
@@ -508,8 +561,10 @@ class WifiHotspotManager(
         _state.update {
             it.copy(
                 phase = WifiPhase.CONNECTED,
-                busySsid = ssid,
+                connected = true,
+                busySsid = null,
                 connectedSsid = ssid,
+                connectionName = ssid,
                 message = "Connected to \"$ssid\".",
                 rememberedSsid = ssid,
             )
@@ -530,15 +585,125 @@ class WifiHotspotManager(
 
     /** Reads the real connection state. Call on screen resume and on network broadcasts. */
     fun checkNow() {
-        val manager = wifi ?: return
-        if (!hasPermissions()) return
-        val current = currentSsid(manager) ?: return
-        val state = _state.value
-        if (state.busySsid == current && state.phase != WifiPhase.CONNECTED) {
-            onConnected(current)
-        } else if (state.connectedSsid != current) {
-            _state.update { it.copy(connectedSsid = current) }
+        refreshConnectionState()
+    }
+
+    private data class ActiveConnection(
+        val usable: Boolean,
+        val wifi: Boolean,
+        val ethernet: Boolean,
+        val ssid: String?,
+    ) {
+        fun displayName(): String = ssid ?: when {
+            wifi -> "Connected"
+            ethernet -> "Ethernet"
+            else -> "Connected"
         }
+    }
+
+    private fun refreshConnectionState() {
+        if (closed) return
+        val active = readActiveConnection()
+        val state = _state.value
+        if (active.usable) {
+            val joining = state.phase == WifiPhase.JOINING && state.busySsid != null
+            val matchedBusy = joining && (active.ssid == null || active.ssid == state.busySsid)
+            var newPhase = state.phase
+            var newMessage = state.message
+            var newBusy = state.busySsid
+            if (matchedBusy) {
+                cancelJoinTimeout()
+                val joinedSsid = active.ssid ?: state.busySsid
+                if (!joinedSsid.isNullOrBlank()) settings.rememberedSsid = joinedSsid
+                newPhase = WifiPhase.CONNECTED
+                newBusy = null
+                newMessage = if (active.ssid != null) "Connected to \"${active.ssid}\"." else "Connected."
+            } else if (state.phase == WifiPhase.FAILED) {
+                newPhase = WifiPhase.IDLE
+                newBusy = null
+                newMessage = null
+            }
+            _state.update {
+                it.copy(
+                    connected = true,
+                    connectedSsid = active.ssid,
+                    connectionName = active.displayName(),
+                    rememberedSsid = settings.rememberedSsid,
+                    phase = newPhase,
+                    busySsid = newBusy,
+                    message = newMessage,
+                )
+            }
+        } else {
+            _state.update {
+                val wasConnected = it.connected || it.phase == WifiPhase.CONNECTED
+                it.copy(
+                    connected = false,
+                    connectedSsid = null,
+                    connectionName = null,
+                    phase = if (it.phase == WifiPhase.CONNECTED) WifiPhase.IDLE else it.phase,
+                    message = if (wasConnected) "No usable Wi-Fi or network connection." else it.message,
+                )
+            }
+        }
+    }
+
+    private fun readActiveConnection(): ActiveConnection {
+        val manager = connectivity
+        if (manager != null) {
+            val network = runCatching { manager.activeNetwork }.getOrNull()
+            val caps = if (network != null) {
+                runCatching { manager.getNetworkCapabilities(network) }.getOrNull()
+            } else {
+                null
+            }
+            if (network != null && caps != null) {
+                val wifiTransport = caps.hasTransport(NetworkCapabilities.TRANSPORT_WIFI)
+                val ethernet = caps.hasTransport(NetworkCapabilities.TRANSPORT_ETHERNET)
+                val hasInternet = caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET)
+                val validated = caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_VALIDATED)
+                val link = runCatching { manager.getLinkProperties(network) }.getOrNull()
+                val hasIpv4 = link?.linkAddresses?.any { linkAddress ->
+                    val address = linkAddress.address
+                    address is Inet4Address && !address.isLoopbackAddress && !address.isLinkLocalAddress
+                } == true
+                // A local Wi-Fi or Ethernet link with an IPv4 address is enough for Beam,
+                // even when the router has no internet access.
+                val usable = hasIpv4 || validated || (hasInternet && (wifiTransport || ethernet))
+                if (usable) {
+                    val ssid = readSsid(manager, caps)
+                    return ActiveConnection(true, wifiTransport, ethernet, ssid)
+                }
+            }
+        }
+
+        // Older Android (or a box without ConnectivityManager data): check WifiManager.
+        val legacy = wifi
+        if (legacy != null && runCatching { legacy.isWifiEnabled }.getOrDefault(false)) {
+            val info = runCatching { legacy.connectionInfo }.getOrNull()
+            if (info != null && info.supplicantState == SupplicantState.COMPLETED) {
+                val ssid = normalizeSsid(info.ssid).takeIf { it.isNotEmpty() && it != "<unknown ssid>" }
+                return ActiveConnection(true, true, false, ssid)
+            }
+        }
+        return ActiveConnection(false, false, false, null)
+    }
+
+    private fun readSsid(manager: WifiManager, caps: NetworkCapabilities?): String? {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+            val transportInfo = runCatching { caps?.transportInfo }.getOrNull() as? WifiInfo
+            val fromCaps = normalizeSsid(transportInfo?.ssid)
+            if (fromCaps.isNotEmpty() && fromCaps != "<unknown ssid>") return fromCaps
+        }
+        if (hasPermissions()) {
+            val info = runCatching { manager.connectionInfo }.getOrNull()
+            if (info != null && (info.supplicantState == SupplicantState.COMPLETED || info.networkId != -1)) {
+                val fromWifi = normalizeSsid(info.ssid)
+                if (fromWifi.isNotEmpty() && fromWifi != "<unknown ssid>") return fromWifi
+            }
+        }
+        // Android 10+ hides the SSID without location permission or location services.
+        return null
     }
 
     // -------------------------------------------------- Remembered auto-join
@@ -552,7 +717,12 @@ class WifiHotspotManager(
     fun autoJoinRemembered() {
         val ssid = settings.rememberedSsid ?: return
         val manager = wifi ?: return
-        if (!hasPermissions() || closed) return
+        if (closed) return
+        if (_state.value.connected || readActiveConnection().usable) {
+            refreshConnectionState()
+            return
+        }
+        if (!hasPermissions()) return
 
         val current = currentSsid(manager)
         if (current == ssid) {
@@ -748,6 +918,10 @@ class WifiHotspotManager(
         cancelScanTimeout()
         runCatching { hotspotReservation?.close() }
         hotspotReservation = null
+        networkCallback?.let { callback ->
+            runCatching { connectivity?.unregisterNetworkCallback(callback) }
+        }
+        networkCallback = null
         if (receiverRegistered) {
             runCatching { appContext.unregisterReceiver(receiver) }
             receiverRegistered = false

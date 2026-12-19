@@ -58,6 +58,7 @@ import com.hyperjoker.beam.ui.components.BeamPill
 import com.hyperjoker.beam.ui.components.BeamProgressBar
 import com.hyperjoker.beam.ui.components.KeepScreenOn
 import com.hyperjoker.beam.ui.components.ScreenHeader
+import com.hyperjoker.beam.ui.components.beamItemAppear
 import com.hyperjoker.beam.ui.util.rememberThumbnail
 import com.hyperjoker.beam.util.Formatters
 import com.hyperjoker.beam.util.QrCode
@@ -323,11 +324,11 @@ fun ReceiveScreen(
                                     contentPadding = PaddingValues(bottom = 12.dp),
                                     verticalArrangement = Arrangement.spacedBy(10.dp),
                                 ) {
-                                    items(state.activeUploads, key = { "upload-${it.uploadId}" }) { upload ->
-                                        ActiveUploadRow(upload)
+                                    itemsIndexed(state.activeUploads, key = { _, upload -> "upload-${upload.uploadId}" }) { index, upload ->
+                                        ActiveUploadRow(upload = upload, index = index)
                                     }
                                     itemsIndexed(state.files.take(40), key = { _, file -> file.id }) { index, file ->
-                                        ArrivalRow(file = file, isNewest = index == 0)
+                                        ArrivalRow(file = file, index = index, isNewest = index == 0)
                                     }
                                 }
                             }
@@ -340,7 +341,7 @@ fun ReceiveScreen(
 }
 
 @Composable
-private fun ActiveUploadRow(upload: UploadProgress) {
+private fun ActiveUploadRow(upload: UploadProgress, index: Int) {
     val colors = MaterialTheme.colorScheme
     val fraction = if (upload.sizeBytes > 0L) upload.offset.toFloat() / upload.sizeBytes.toFloat() else 1f
     val paused = upload.speedBytesPerSecond <= 0.0 && upload.offset < upload.sizeBytes
@@ -348,7 +349,9 @@ private fun ActiveUploadRow(upload: UploadProgress) {
         shape = RoundedCornerShape(18.dp),
         color = colors.surfaceContainerHigh,
         contentColor = colors.onSurface,
-        modifier = Modifier.fillMaxWidth(),
+        modifier = Modifier
+            .fillMaxWidth()
+            .beamItemAppear(index),
     ) {
         Column(
             modifier = Modifier.padding(12.dp),
@@ -390,14 +393,16 @@ private fun ActiveUploadRow(upload: UploadProgress) {
 }
 
 @Composable
-private fun ArrivalRow(file: BeamFile, isNewest: Boolean) {
+private fun ArrivalRow(file: BeamFile, index: Int, isNewest: Boolean) {
     val colors = MaterialTheme.colorScheme
     val thumbnail by rememberThumbnail(file)
     Surface(
         shape = RoundedCornerShape(18.dp),
         color = colors.surfaceContainerHigh,
         contentColor = colors.onSurface,
-        modifier = Modifier.fillMaxWidth(),
+        modifier = Modifier
+            .fillMaxWidth()
+            .beamItemAppear(index),
     ) {
         Row(
             modifier = Modifier.padding(9.dp),

@@ -33,12 +33,13 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Warning
@@ -82,6 +83,8 @@ import com.hyperjoker.beam.ui.components.BeamDialog
 import com.hyperjoker.beam.ui.components.BeamPill
 import com.hyperjoker.beam.ui.components.ScreenHeader
 import com.hyperjoker.beam.ui.components.TvKeyboardDialog
+import com.hyperjoker.beam.ui.components.beamItemAppear
+import com.hyperjoker.beam.ui.components.rememberBeamPulse
 import com.hyperjoker.beam.util.QrCode
 import com.hyperjoker.beam.wifi.WifiNetwork
 import com.hyperjoker.beam.wifi.WifiPhase
@@ -114,6 +117,7 @@ fun HotspotScreen(
     val context = LocalContext.current
     val lifecycleOwner = LocalLifecycleOwner.current
     val scanFocus = remember { FocusRequester() }
+    val goFocus = remember { FocusRequester() }
 
     fun hasWifiPermission(): Boolean {
         val permission = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
@@ -177,10 +181,15 @@ fun HotspotScreen(
         }
     }
 
-    LaunchedEffect(Unit) {
-        runWithPermission { onScan() }
-        delay(220)
-        runCatching { scanFocus.requestFocus() }
+    LaunchedEffect(wifi.connected) {
+        if (wifi.connected) {
+            delay(140)
+            runCatching { goFocus.requestFocus() }
+        } else {
+            runWithPermission { onScan() }
+            delay(220)
+            runCatching { scanFocus.requestFocus() }
+        }
     }
 
     DisposableEffect(Unit) {
@@ -241,6 +250,13 @@ fun HotspotScreen(
                 ScreenHeader(title = "Hotspot / Wi-Fi", onBack = onBack)
                 Spacer(Modifier.height(if (compactHeight) 10.dp else 14.dp))
 
+                if (wifi.connected) {
+                    ConnectedNetworkCard(
+                        wifi = wifi,
+                        onBack = onBack,
+                        focusRequester = goFocus,
+                    )
+                } else {
                 if (!hasPermission) {
                     Surface(
                         modifier = Modifier
@@ -357,9 +373,10 @@ fun HotspotScreen(
                                         contentPadding = PaddingValues(top = 2.dp, bottom = 4.dp),
                                         verticalArrangement = Arrangement.spacedBy(7.dp),
                                     ) {
-                                        items(wifi.networks, key = { it.ssid }) { network ->
+                                        itemsIndexed(wifi.networks, key = { _, network -> network.ssid }) { index, network ->
                                             NetworkRow(
                                                 network = network,
+                                                index = index,
                                                 joining = wifi.phase == WifiPhase.JOINING && wifi.busySsid == network.ssid,
                                                 onClick = { chooseNetwork(network) },
                                             )
@@ -596,6 +613,7 @@ fun HotspotScreen(
                         Spacer(Modifier.height(2.dp))
                     }
                 }
+                }
             }
         }
     }
@@ -659,10 +677,84 @@ fun HotspotScreen(
 }
 
 @Composable
+private fun ConnectedNetworkCard(
+    wifi: WifiUiState,
+    onBack: () -> Unit,
+    focusRequester: FocusRequester,
+) {
+    val colors = MaterialTheme.colorScheme
+    val name = wifi.connectionName ?: wifi.connectedSsid ?: "Connected"
+    Surface(
+        modifier = Modifier.fillMaxSize(),
+        shape = RoundedCornerShape(28.dp),
+        color = colors.surfaceContainer,
+        contentColor = colors.onSurface,
+        tonalElevation = 2.dp,
+        border = BorderStroke(1.dp, colors.primary.copy(alpha = 0.55f)),
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(28.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(12.dp, Alignment.CenterVertically),
+        ) {
+            Box(
+                modifier = Modifier
+                    .size(64.dp)
+                    .clip(CircleShape)
+                    .background(colors.primaryContainer),
+                contentAlignment = Alignment.Center,
+            ) {
+                Icon(
+                    imageVector = Icons.Filled.Check,
+                    contentDescription = null,
+                    tint = colors.onPrimaryContainer,
+                    modifier = Modifier.size(34.dp),
+                )
+            }
+            Text(
+                text = "YOU ARE CONNECTED",
+                style = MaterialTheme.typography.labelSmall.copy(
+                    fontWeight = FontWeight.Bold,
+                    letterSpacing = 1.6.sp,
+                ),
+                color = colors.primary,
+            )
+            Text(
+                text = name,
+                style = MaterialTheme.typography.headlineMedium.copy(fontWeight = FontWeight.Bold),
+                color = colors.onSurface,
+                textAlign = TextAlign.Center,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
+            )
+            Text(
+                text = "Beam can use this network. The phone page address is ready on the Inbox screen.",
+                style = MaterialTheme.typography.bodyMedium,
+                color = colors.onSurfaceVariant,
+                textAlign = TextAlign.Center,
+                maxLines = 3,
+                overflow = TextOverflow.Ellipsis,
+            )
+            Spacer(Modifier.height(2.dp))
+            BeamChipButton(
+                text = "Let's Go",
+                onClick = onBack,
+                icon = Icons.Filled.Check,
+                emphasized = true,
+                focusRequester = focusRequester,
+            )
+        }
+    }
+}
+
+@Composable
 private fun ConnectionCard(wifi: WifiUiState) {
     val colors = MaterialTheme.colorScheme
     val message = wifi.message
     val phase = wifi.phase
+    val connected = wifi.connected
 
     Surface(
         shape = RoundedCornerShape(24.dp),
@@ -671,9 +763,9 @@ private fun ConnectionCard(wifi: WifiUiState) {
         tonalElevation = 1.dp,
         border = BorderStroke(
             width = 1.dp,
-            color = when (phase) {
-                WifiPhase.CONNECTED -> colors.primary.copy(alpha = 0.7f)
-                WifiPhase.FAILED -> colors.error.copy(alpha = 0.55f)
+            color = when {
+                connected && phase != WifiPhase.JOINING -> colors.primary.copy(alpha = 0.7f)
+                phase == WifiPhase.FAILED -> colors.error.copy(alpha = 0.55f)
                 else -> colors.outlineVariant.copy(alpha = 0.42f)
             },
         ),
@@ -695,30 +787,30 @@ private fun ConnectionCard(wifi: WifiUiState) {
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
             ) {
-                when (phase) {
-                    WifiPhase.SCANNING -> CircularProgressIndicator(
+                when {
+                    phase == WifiPhase.JOINING -> CircularProgressIndicator(
                         modifier = Modifier.size(16.dp),
                         strokeWidth = 2.dp,
                         color = colors.primary,
                     )
-                    WifiPhase.JOINING -> CircularProgressIndicator(
-                        modifier = Modifier.size(16.dp),
-                        strokeWidth = 2.dp,
-                        color = colors.primary,
-                    )
-                    WifiPhase.CONNECTED -> Box(
+                    connected -> Box(
                         modifier = Modifier
                             .size(10.dp)
                             .clip(CircleShape)
                             .background(colors.primary),
                     )
-                    WifiPhase.FAILED -> Icon(
+                    phase == WifiPhase.SCANNING -> CircularProgressIndicator(
+                        modifier = Modifier.size(16.dp),
+                        strokeWidth = 2.dp,
+                        color = colors.primary,
+                    )
+                    phase == WifiPhase.FAILED -> Icon(
                         imageVector = Icons.Filled.Warning,
                         contentDescription = null,
                         tint = colors.error,
                         modifier = Modifier.size(18.dp),
                     )
-                    WifiPhase.IDLE -> Box(
+                    else -> Box(
                         modifier = Modifier
                             .size(10.dp)
                             .clip(CircleShape)
@@ -728,8 +820,8 @@ private fun ConnectionCard(wifi: WifiUiState) {
                 Text(
                     text = when {
                         phase == WifiPhase.JOINING && wifi.busySsid != null -> "Joining \"${wifi.busySsid}\"..."
-                        wifi.connectedSsid != null && phase != WifiPhase.FAILED -> "Connected to \"${wifi.connectedSsid}\""
-                        wifi.connectedSsid != null -> "Still on \"${wifi.connectedSsid}\""
+                        connected && wifi.connectedSsid != null -> "Connected to \"${wifi.connectedSsid}\""
+                        connected -> wifi.connectionName ?: "Connected"
                         phase == WifiPhase.FAILED -> "Not joined"
                         else -> "Not joined yet"
                     },
@@ -744,9 +836,9 @@ private fun ConnectionCard(wifi: WifiUiState) {
                 Text(
                     text = message,
                     style = MaterialTheme.typography.bodySmall,
-                    color = when (phase) {
-                        WifiPhase.FAILED -> colors.error
-                        WifiPhase.CONNECTED -> colors.primary
+                    color = when {
+                        connected -> colors.primary
+                        phase == WifiPhase.FAILED -> colors.error
                         else -> colors.onSurfaceVariant
                     },
                     maxLines = 6,
@@ -761,7 +853,7 @@ private fun ConnectionCard(wifi: WifiUiState) {
                     color = colors.onSurfaceVariant.copy(alpha = 0.85f),
                 )
             }
-            if (message.isNullOrBlank() && wifi.connectedSsid == null && phase == WifiPhase.IDLE) {
+            if (message.isNullOrBlank() && !connected && phase == WifiPhase.IDLE) {
                 Text(
                     text = "Pick a network on the left, or type the hotspot name by hand.",
                     style = MaterialTheme.typography.bodySmall,
@@ -775,6 +867,7 @@ private fun ConnectionCard(wifi: WifiUiState) {
 @Composable
 private fun NetworkRow(
     network: WifiNetwork,
+    index: Int,
     joining: Boolean,
     onClick: () -> Unit,
 ) {
@@ -782,6 +875,7 @@ private fun NetworkRow(
     val interactionSource = remember { MutableInteractionSource() }
     val focused by interactionSource.collectIsFocusedAsState()
     val pressed by interactionSource.collectIsPressedAsState()
+    val pulse = rememberBeamPulse(focused)
     val scale by animateFloatAsState(
         targetValue = when {
             pressed -> 0.98f
@@ -802,6 +896,7 @@ private fun NetworkRow(
     Row(
         modifier = Modifier
             .fillMaxWidth()
+            .beamItemAppear(index)
             .graphicsLayer {
                 scaleX = scale
                 scaleY = scale
@@ -810,7 +905,7 @@ private fun NetworkRow(
             .background(container)
             .border(
                 width = if (focused) 2.dp else 1.dp,
-                color = if (focused) colors.primary else colors.outlineVariant.copy(alpha = 0.4f),
+                color = if (focused) colors.primary.copy(alpha = 0.58f + 0.42f * pulse) else colors.outlineVariant.copy(alpha = 0.4f),
                 shape = shape,
             )
             .clickable(

@@ -11,6 +11,7 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -78,8 +79,10 @@ import com.hyperjoker.beam.ui.BeamUiState
 import com.hyperjoker.beam.ui.components.BeamBackground
 import com.hyperjoker.beam.ui.components.BeamChipButton
 import com.hyperjoker.beam.ui.components.BeamPill
+import com.hyperjoker.beam.ui.components.LocalBeamMotion
 import com.hyperjoker.beam.ui.components.ScreenHeader
 import com.hyperjoker.beam.ui.components.TvPinDialog
+import com.hyperjoker.beam.ui.components.rememberBeamPulse
 import com.hyperjoker.beam.util.Formatters
 import kotlinx.coroutines.delay
 
@@ -513,10 +516,11 @@ private fun SettingRow(
     val interactionSource = remember { MutableInteractionSource() }
     val focused by interactionSource.collectIsFocusedAsState()
     val pressed by interactionSource.collectIsPressedAsState()
+    val pulse = rememberBeamPulse(focused)
     val scale by animateFloatAsState(
         targetValue = when {
             pressed -> 0.98f
-            focused -> 1.025f
+            focused -> 1.025f + 0.006f * pulse
             else -> 1f
         },
         animationSpec = spring(dampingRatio = 0.78f, stiffness = 480f),
@@ -539,7 +543,7 @@ private fun SettingRow(
             .background(container)
             .border(
                 width = if (focused) 2.dp else 1.dp,
-                color = if (focused) colors.primary else colors.outlineVariant.copy(alpha = 0.5f),
+                color = if (focused) colors.primary.copy(alpha = 0.58f + 0.42f * pulse) else colors.outlineVariant.copy(alpha = 0.5f),
                 shape = shape,
             )
             .focusRequester(focusRequester)
@@ -589,10 +593,11 @@ private fun LocationOption(
     val interactionSource = remember { MutableInteractionSource() }
     val focused by interactionSource.collectIsFocusedAsState()
     val pressed by interactionSource.collectIsPressedAsState()
+    val pulse = rememberBeamPulse(focused)
     val scale by animateFloatAsState(
         targetValue = when {
             pressed -> 0.98f
-            focused -> 1.02f
+            focused -> 1.02f + 0.006f * pulse
             else -> 1f
         },
         animationSpec = spring(dampingRatio = 0.78f, stiffness = 480f),
@@ -609,7 +614,7 @@ private fun LocationOption(
         label = "locationContainer",
     )
     val borderColor = when {
-        focused -> colors.primary
+        focused -> colors.primary.copy(alpha = 0.58f + 0.42f * pulse)
         selected -> colors.primary.copy(alpha = 0.55f)
         else -> colors.outlineVariant.copy(alpha = 0.5f)
     }
@@ -801,11 +806,12 @@ private fun PortDialog(
         ),
     ) {
         val colors = MaterialTheme.colorScheme
+        val motion = LocalBeamMotion.current
         var shown by remember { mutableStateOf(false) }
         LaunchedEffect(Unit) { shown = true }
         val progress by animateFloatAsState(
-            targetValue = if (shown) 1f else 0f,
-            animationSpec = spring(dampingRatio = 0.86f, stiffness = 420f),
+            targetValue = if (shown || !motion) 1f else 0f,
+            animationSpec = if (motion) spring(dampingRatio = 0.86f, stiffness = 420f) else tween(0),
             label = "portDialogIn",
         )
         var text by remember(currentPort) { mutableStateOf(currentPort.toString()) }

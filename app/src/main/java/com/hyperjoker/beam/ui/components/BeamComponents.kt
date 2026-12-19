@@ -3,6 +3,7 @@ package com.hyperjoker.beam.ui.components
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -117,6 +118,7 @@ fun BeamChipButton(
     )
     val colors = MaterialTheme.colorScheme
     val shape = RoundedCornerShape(50)
+    val pulse = rememberBeamPulse(focused)
 
     val containerColor by animateColorAsState(
         targetValue = when {
@@ -135,9 +137,10 @@ fun BeamChipButton(
     }
     val borderColor = when {
         !focused -> colors.outlineVariant.copy(alpha = 0.55f)
-        destructive -> colors.error
-        emphasized -> colors.primary
-        else -> colors.primary
+        else -> {
+            val base = if (destructive) colors.error else colors.primary
+            base.copy(alpha = 0.58f + 0.42f * pulse)
+        }
     }
 
     Row(
@@ -203,6 +206,7 @@ fun RailButton(
     )
     val colors = MaterialTheme.colorScheme
     val shape = RoundedCornerShape(24.dp)
+    val pulse = rememberBeamPulse(focused)
     val container by animateColorAsState(
         targetValue = when {
             focused -> colors.primary
@@ -228,7 +232,7 @@ fun RailButton(
             .background(container)
             .border(
                 width = 2.dp,
-                color = if (focused) colors.onPrimary.copy(alpha = 0.85f) else Color.Transparent,
+                color = if (focused) colors.onPrimary.copy(alpha = 0.55f + 0.45f * pulse) else Color.Transparent,
                 shape = shape,
             )
             .then(if (focusRequester != null) Modifier.focusRequester(focusRequester) else Modifier)
@@ -308,11 +312,12 @@ fun BeamDialog(
             usePlatformDefaultWidth = false,
         ),
     ) {
+        val motion = LocalBeamMotion.current
         var shown by remember { mutableStateOf(false) }
         LaunchedEffect(Unit) { shown = true }
         val progress by animateFloatAsState(
-            targetValue = if (shown) 1f else 0f,
-            animationSpec = spring(dampingRatio = 0.86f, stiffness = 420f),
+            targetValue = if (shown || !motion) 1f else 0f,
+            animationSpec = if (motion) spring(dampingRatio = 0.86f, stiffness = 420f) else tween(0),
             label = "dialogIn",
         )
         val dismissFocus = remember { FocusRequester() }

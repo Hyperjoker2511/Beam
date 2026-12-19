@@ -6,9 +6,12 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Shapes
 import androidx.compose.material3.dynamicDarkColorScheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.remember
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
+import com.hyperjoker.beam.ui.components.LocalBeamMotion
+import com.hyperjoker.beam.ui.components.rememberSystemAnimationsEnabled
 
 private val BeamShapes = Shapes(
     extraSmall = RoundedCornerShape(10.dp),
@@ -36,10 +39,13 @@ fun BeamTheme(
         }
     }
 
-    MaterialTheme(
-        colorScheme = colorScheme,
-        typography = BeamTypography,
-        shapes = BeamShapes,
-        content = content,
-    )
+    val motionEnabled = rememberSystemAnimationsEnabled()
+    CompositionLocalProvider(LocalBeamMotion provides motionEnabled) {
+        MaterialTheme(
+            colorScheme = colorScheme,
+            typography = BeamTypography,
+            shapes = BeamShapes,
+            content = content,
+        )
+    }
 }
