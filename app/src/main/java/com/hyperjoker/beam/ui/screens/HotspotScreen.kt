@@ -400,7 +400,6 @@ fun HotspotScreen(
                 }
             }
         }
-    }
 
     if (showSsidDialog) {
         TvKeyboardDialog(

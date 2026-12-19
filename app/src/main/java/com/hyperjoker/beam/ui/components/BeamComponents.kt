@@ -93,7 +93,7 @@ fun BeamSurface(
             contentColor = resolvedContent,
         ),
         tonalElevation = tonalElevation,
-        border = border?.let { TvBorder(it) },
+        border = border?.let { TvBorder(it) } ?: SurfaceDefaults.border,
         content = content,
     )
 }
