@@ -671,7 +671,8 @@ class WifiHotspotManager(
                 // even when the router has no internet access.
                 val usable = hasIpv4 || validated || (hasInternet && (wifiTransport || ethernet))
                 if (usable) {
-                    val ssid = readSsid(manager, caps)
+                    val wifiManager = wifi
+                    val ssid = if (wifiManager != null) readSsid(wifiManager, caps) else null
                     return ActiveConnection(true, wifiTransport, ethernet, ssid)
                 }
             }
