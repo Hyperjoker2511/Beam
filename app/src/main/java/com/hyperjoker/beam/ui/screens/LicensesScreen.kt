@@ -3,26 +3,34 @@ package com.hyperjoker.beam.ui.screens
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.verticalScroll
-import androidx.tv.material3.MaterialTheme
-import com.hyperjoker.beam.ui.components.BeamSurface
-import androidx.tv.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.tv.material3.Border as TvBorder
+import androidx.tv.material3.Card
+import androidx.tv.material3.CardDefaults
+import androidx.tv.material3.MaterialTheme
+import androidx.tv.material3.Text
 import com.hyperjoker.beam.ui.components.BeamPill
 import com.hyperjoker.beam.ui.components.ScreenHeader
 import kotlinx.coroutines.delay
@@ -38,7 +46,7 @@ private data class LicenseEntry(
 private val libraries = listOf(
     LicenseEntry(
         name = "Beam",
-        version = "1.2.0",
+        version = "1.2.1",
         license = "MIT",
         note = "Copyright (c) 2026 Hyperjoker2511. Free to use, change and share.",
         url = "github.com/Hyperjoker2511",
@@ -111,7 +119,10 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 """.trimIndent()
 
-/** Plain-text license list. No web view and no internet connection are needed. */
+/**
+ * Plain-text license list. No web view and no internet connection are needed.
+ * Each card can take remote focus, so D-pad Down scrolls the TV list.
+ */
 @Composable
 fun LicensesScreen(
     onBack: () -> Unit,
@@ -119,104 +130,138 @@ fun LicensesScreen(
 ) {
     val colors = MaterialTheme.colorScheme
     val backFocus = remember { FocusRequester() }
+    val listState = rememberLazyListState()
+    var focusedIndex by remember { mutableStateOf(-1) }
+
     LaunchedEffect(Unit) {
         delay(180)
         runCatching { backFocus.requestFocus() }
     }
+    LaunchedEffect(focusedIndex) {
+        if (focusedIndex >= 0) {
+            listState.animateScrollToItem(focusedIndex)
+        }
+    }
 
     Column(modifier = modifier.fillMaxSize()) {
-                ScreenHeader(
-                    title = "Open-source licenses",
-                    onBack = onBack,
-                    subtitle = "Libraries used inside Beam",
-                    backFocusRequester = backFocus,
-                )
-                Spacer(Modifier.height(14.dp))
+        ScreenHeader(
+            title = "Open-source licenses",
+            onBack = onBack,
+            subtitle = "Libraries used inside Beam",
+            backFocusRequester = backFocus,
+        )
+        Spacer(Modifier.height(12.dp))
 
-                Column(
-                    modifier = Modifier
-                        .weight(1f)
-                        .fillMaxWidth()
-                        .verticalScroll(rememberScrollState()),
-                    verticalArrangement = Arrangement.spacedBy(12.dp),
+        LazyColumn(
+            state = listState,
+            modifier = Modifier
+                .weight(1f)
+                .fillMaxWidth(),
+            contentPadding = PaddingValues(bottom = 12.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            item(key = "intro") {
+                Text(
+                    text = "Beam is built with open-source software. Thank you to every project below. Move down the list with the remote to read more.",
+                    style = MaterialTheme.typography.bodyLarge,
+                    color = colors.onSurfaceVariant,
+                )
+            }
+
+            itemsIndexed(libraries, key = { _, library -> library.name }) { index, library ->
+                LicenseCard(
+                    entry = library,
+                    onFocused = { focusedIndex = index + 1 },
+                )
+            }
+
+            item(key = "mit") {
+                LicenseCard(
+                    onFocused = { focusedIndex = libraries.size + 1 },
                 ) {
                     Text(
-                        text = "Beam is built with open-source software. Thank you to every project below.",
-                        style = MaterialTheme.typography.bodyMedium,
+                        text = "Beam MIT license",
+                        style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold),
+                        color = colors.onSurface,
+                    )
+                    Text(
+                        text = mitText,
+                        style = MaterialTheme.typography.bodyMedium.copy(
+                            fontFamily = FontFamily.Monospace,
+                            lineHeight = 26.sp,
+                        ),
                         color = colors.onSurfaceVariant,
                     )
-
-                    for (library in libraries) {
-                        LicenseCard(library)
-                    }
-
-                    BeamSurface(
-                        modifier = Modifier.fillMaxWidth(),
-                        shape = RoundedCornerShape(22.dp),
-                        color = colors.surfaceVariant,
-                        border = BorderStroke(1.dp, colors.borderVariant.copy(alpha = 0.42f)),
-                    ) {
-                        Column(
-                            modifier = Modifier.padding(18.dp),
-                            verticalArrangement = Arrangement.spacedBy(8.dp),
-                        ) {
-                            Text(
-                                text = "Beam MIT license",
-                                style = MaterialTheme.typography.titleMedium,
-                                color = colors.onSurface,
-                            )
-                            Text(
-                                text = mitText,
-                                style = MaterialTheme.typography.bodySmall.copy(
-                                    fontFamily = FontFamily.Monospace,
-                                    lineHeight = 19.sp,
-                                ),
-                                color = colors.onSurfaceVariant,
-                            )
-                        }
-                    }
-
-                    Spacer(Modifier.height(8.dp))
                 }
+            }
+        }
     }
 }
 
 @Composable
-private fun LicenseCard(entry: LicenseEntry) {
+private fun LicenseCard(
+    entry: LicenseEntry,
+    onFocused: () -> Unit,
+) {
     val colors = MaterialTheme.colorScheme
-    BeamSurface(
-        modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(24.dp),
-        color = colors.surfaceVariant,
-        border = BorderStroke(1.dp, colors.borderVariant.copy(alpha = 0.48f)),
+    LicenseCard(onFocused = onFocused) {
+        Text(
+            text = entry.name,
+            style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold),
+            color = colors.onSurface,
+        )
+        Text(
+            text = "Version ${entry.version}",
+            style = MaterialTheme.typography.bodyMedium,
+            color = colors.onSurfaceVariant,
+        )
+        Spacer(Modifier.height(2.dp))
+        BeamPill(text = entry.license)
+        Text(
+            text = entry.note,
+            style = MaterialTheme.typography.bodyLarge,
+            color = colors.onSurfaceVariant,
+            modifier = Modifier.padding(top = 2.dp),
+        )
+        Text(
+            text = entry.url,
+            style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.SemiBold),
+            color = colors.primary,
+        )
+    }
+}
+
+@Composable
+private fun LicenseCard(
+    onFocused: () -> Unit,
+    content: @Composable androidx.compose.foundation.layout.ColumnScope.() -> Unit,
+) {
+    val colors = MaterialTheme.colorScheme
+    Card(
+        onClick = { },
+        modifier = Modifier
+            .fillMaxWidth()
+            .onFocusChanged { state ->
+                if (state.isFocused) onFocused()
+            },
+        shape = CardDefaults.shape(shape = RoundedCornerShape(24.dp)),
+        border = CardDefaults.border(
+            focusedBorder = TvBorder(BorderStroke(3.dp, colors.primary), shape = RoundedCornerShape(24.dp)),
+        ),
+        colors = CardDefaults.colors(
+            containerColor = colors.surfaceVariant,
+            contentColor = colors.onSurface,
+            focusedContainerColor = colors.surfaceVariant,
+            focusedContentColor = colors.onSurface,
+        ),
+        scale = CardDefaults.scale(focusedScale = 1.02f),
     ) {
         Column(
-            modifier = Modifier.padding(18.dp),
-            verticalArrangement = Arrangement.spacedBy(6.dp),
-        ) {
-            Text(
-                text = entry.name,
-                style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
-                color = colors.onSurface,
-            )
-            Text(
-                text = "Version ${entry.version}",
-                style = MaterialTheme.typography.bodySmall,
-                color = colors.onSurfaceVariant,
-            )
-            Spacer(Modifier.height(2.dp))
-            BeamPill(text = entry.license)
-            Text(
-                text = entry.note,
-                style = MaterialTheme.typography.bodyMedium,
-                color = colors.onSurfaceVariant,
-                modifier = Modifier.padding(top = 4.dp),
-            )
-            Text(
-                text = entry.url,
-                style = MaterialTheme.typography.bodySmall,
-                color = colors.primary,
-            )
-        }
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 20.dp, vertical = 16.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+            content = content,
+        )
     }
 }

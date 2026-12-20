@@ -137,6 +137,7 @@ fun BeamChipButton(
     destructive: Boolean = false,
     focusRequester: FocusRequester? = null,
     compact: Boolean = false,
+    large: Boolean = false,
 ) {
     val colors = MaterialTheme.colorScheme
     val buttonColors = when {
@@ -169,21 +170,35 @@ fun BeamChipButton(
         scale = ButtonDefaults.scale(focusedScale = 1.06f, pressedScale = 0.98f),
         colors = buttonColors,
         contentPadding = PaddingValues(
-            horizontal = if (compact) 14.dp else 20.dp,
-            vertical = if (compact) 8.dp else 12.dp,
+            horizontal = when {
+                large -> 24.dp
+                compact -> 14.dp
+                else -> 20.dp
+            },
+            vertical = when {
+                large -> 14.dp
+                compact -> 8.dp
+                else -> 12.dp
+            },
         ),
     ) {
         if (icon != null) {
             Icon(
                 imageVector = icon,
                 contentDescription = null,
-                modifier = Modifier.size(if (compact) 20.dp else 24.dp),
+                modifier = Modifier.size(
+                    when {
+                        large -> 28.dp
+                        compact -> 20.dp
+                        else -> 24.dp
+                    },
+                ),
             )
-            Spacer(Modifier.width(8.dp))
+            Spacer(Modifier.width(if (large) 10.dp else 8.dp))
         }
         Text(
             text = text,
-            style = MaterialTheme.typography.labelLarge,
+            style = if (large) MaterialTheme.typography.titleMedium else MaterialTheme.typography.labelLarge,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
         )
@@ -249,9 +264,8 @@ fun ScreenHeader(
             onClick = onBack,
             icon = Icons.AutoMirrored.Filled.ArrowBack,
             focusRequester = backFocusRequester,
-            compact = true,
         )
-        Column(verticalArrangement = Arrangement.spacedBy(1.dp)) {
+        Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
             Text(
                 text = title,
                 style = MaterialTheme.typography.headlineLarge,

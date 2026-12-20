@@ -3,23 +3,26 @@
     android:height="108dp"
     android:viewportWidth="108"
     android:viewportHeight="108">
-    <!-- Teal disc with three signal bars: the Beam mark. -->
+    <!-- Bright beam arrow: three speed bars and a bold arrow head. -->
     <path
-        android:fillColor="#7AE7D2"
-        android:pathData="M54,20a34,34 0,1 0,0 68a34,34 0,1 0,0 -68z" />
-    <path
-        android:pathData="M41,60L41,66"
-        android:strokeColor="#062A26"
-        android:strokeWidth="7"
+        android:pathData="M32,38L44,38"
+        android:strokeColor="#D9FFFA"
+        android:strokeWidth="8"
         android:strokeLineCap="round" />
     <path
-        android:pathData="M54,48L54,66"
-        android:strokeColor="#062A26"
-        android:strokeWidth="7"
+        android:pathData="M30,54L46,54"
+        android:strokeColor="#F2FFFD"
+        android:strokeWidth="8"
         android:strokeLineCap="round" />
     <path
-        android:pathData="M67,36L67,66"
-        android:strokeColor="#062A26"
-        android:strokeWidth="7"
+        android:pathData="M32,70L44,70"
+        android:strokeColor="#D9FFFA"
+        android:strokeWidth="8"
         android:strokeLineCap="round" />
+    <path
+        android:pathData="M56,36L76,54L56,72"
+        android:strokeColor="#FFFFFF"
+        android:strokeWidth="10"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round" />
 </vector>
