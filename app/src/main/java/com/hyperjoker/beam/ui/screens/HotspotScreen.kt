@@ -813,6 +813,7 @@ private fun StepTurnOn(
             }
         }
 }
+}
 
 @Composable
 private fun PhoneHotspotPanel(
