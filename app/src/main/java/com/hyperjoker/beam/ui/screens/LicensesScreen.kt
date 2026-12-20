@@ -46,7 +46,7 @@ private data class LicenseEntry(
 private val libraries = listOf(
     LicenseEntry(
         name = "Beam",
-        version = "1.2.1",
+        version = "1.2.2",
         license = "MIT",
         note = "Copyright (c) 2026 Hyperjoker2511. Free to use, change and share.",
         url = "github.com/Hyperjoker2511",

@@ -83,6 +83,7 @@ import com.hyperjoker.beam.ui.screens.ReceiveScreen
 import com.hyperjoker.beam.ui.screens.SettingsScreen
 import com.hyperjoker.beam.ui.screens.ShareScreen
 import com.hyperjoker.beam.ui.screens.SlideshowScreen
+import com.hyperjoker.beam.ui.screens.TvFileBrowserScreen
 import com.hyperjoker.beam.ui.screens.VideoPlayerScreen
 import com.hyperjoker.beam.ui.screens.imagesInSameFolder
 import com.hyperjoker.beam.util.Formatters
@@ -154,6 +155,7 @@ fun BeamApp(
     var dialog by remember { mutableStateOf<DialogState?>(null) }
     var detailsFile by remember { mutableStateOf<BeamFile?>(null) }
     var actionFile by remember { mutableStateOf<BeamFile?>(null) }
+    var tvBrowserOpen by remember { mutableStateOf(false) }
     var notePopup by remember { mutableStateOf<String?>(null) }
     var startedOnce by remember { mutableStateOf(false) }
     var banner by remember { mutableStateOf<String?>(null) }
@@ -281,12 +283,13 @@ fun BeamApp(
         current is BeamScreen.Player ||
         current is BeamScreen.Slideshow ||
         current is BeamScreen.Frame
-    TvScreenFrame(
-        selected = railDestination(current),
-        onNavigate = { destination -> navigateTo(destination) },
-        inset = !immersive,
-        modifier = modifier,
-    ) {
+    Box(modifier = modifier.fillMaxSize()) {
+        TvScreenFrame(
+            selected = railDestination(current),
+            onNavigate = { destination -> navigateTo(destination) },
+            inset = !immersive,
+            modifier = Modifier.fillMaxSize(),
+        ) {
         SharedTransitionLayout(modifier = Modifier.fillMaxSize()) {
             AnimatedContent(
                 targetState = current,
@@ -383,6 +386,7 @@ fun BeamApp(
                         onBack = { goBack() },
                         onCreateShare = { ids -> sendToDevice(ids) },
                         onOpenInbox = { navigateTo(BeamDestination.INBOX) },
+                        onOpenTvBrowser = { tvBrowserOpen = true },
                     )
 
                     BeamScreen.Frame -> PhotoFrameScreen(
@@ -449,6 +453,17 @@ fun BeamApp(
                     )
                 }
             }
+        }
+    }
+
+        if (tvBrowserOpen) {
+            TvFileBrowserScreen(
+                onBack = { tvBrowserOpen = false },
+                onAddFiles = { files ->
+                    viewModel.addTvFiles(files)
+                    tvBrowserOpen = false
+                },
+            )
         }
     }
 

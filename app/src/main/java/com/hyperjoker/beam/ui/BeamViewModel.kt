@@ -16,6 +16,7 @@ import com.hyperjoker.beam.server.HttpError
 import com.hyperjoker.beam.server.ResumableInfo
 import com.hyperjoker.beam.server.ResumableStartRequest
 import com.hyperjoker.beam.server.ResumableUpload
+import com.hyperjoker.beam.server.SharedFileData
 import com.hyperjoker.beam.storage.UploadProgress
 import com.hyperjoker.beam.storage.UploadStore
 import com.hyperjoker.beam.util.NetworkUtils
@@ -56,6 +57,7 @@ data class BeamUiState(
     val shareCode: String? = null,
     val shareFileIds: List<String> = emptyList(),
     val shareExpiresAt: Long = 0L,
+    val tvFiles: List<BeamFile> = emptyList(),
     val freeBytes: Long = 0L,
     val totalBytes: Long = 0L,
 ) {
@@ -126,9 +128,15 @@ class BeamViewModel(application: Application) : AndroidViewModel(application) {
         override fun listFiles() = uploadStore.listFiles()
 
         override fun findFile(id: String) =
-            repository.snapshot().firstOrNull { it.id == id }?.toServerInfo()
+            (repository.snapshot().firstOrNull { it.id == id }
+                ?: _uiState.value.tvFiles.firstOrNull { it.id == id })?.toServerInfo()
 
-        override fun openFileContent(id: String) = uploadStore.openFileContent(id)
+        override fun openFileContent(id: String): SharedFileData? {
+            val file = repository.snapshot().firstOrNull { it.id == id }
+                ?: _uiState.value.tvFiles.firstOrNull { it.id == id }
+                ?: return null
+            return uploadStore.sharedDataFor(file)
+        }
 
         override fun openUpload(fileName: String, mimeType: String) =
             uploadStore.openUpload(fileName, mimeType)
@@ -408,10 +416,23 @@ class BeamViewModel(application: Application) : AndroidViewModel(application) {
         _uiState.update { it.copy(shareCode = null, shareFileIds = emptyList(), shareExpiresAt = 0L) }
     }
 
+    /** Adds files picked from TV storage to the picker for this app session. */
+    fun addTvFiles(files: List<BeamFile>) {
+        if (files.isEmpty()) return
+        val ids = files.map { it.id }.toSet()
+        _uiState.update { state ->
+            state.copy(tvFiles = files + state.tvFiles.filterNot { it.id in ids })
+        }
+        _messages.tryEmit(
+            if (files.size == 1) "Added 1 file from TV." else "Added ${files.size} files from TV.",
+        )
+    }
+
     private fun pruneShareIfEmpty(files: List<BeamFile>) {
         val state = _uiState.value
         val code = state.shareCode ?: return
-        if (state.shareFileIds.none { id -> files.any { it.id == id } }) {
+        val tvIds = state.tvFiles.map { it.id }.toSet()
+        if (state.shareFileIds.none { id -> files.any { it.id == id } || id in tvIds }) {
             val currentServer = synchronized(serverLock) { server }
             runCatching { currentServer?.revokeShare(code) }
             _uiState.update {

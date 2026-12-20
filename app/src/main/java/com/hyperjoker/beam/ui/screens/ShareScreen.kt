@@ -31,6 +31,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.Send
+import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Warning
@@ -92,20 +93,31 @@ fun ShareScreen(
     onBack: () -> Unit,
     onCreateShare: (List<String>) -> Unit,
     onOpenInbox: () -> Unit,
+    onOpenTvBrowser: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     KeepScreenOn()
+    val allFiles = state.tvFiles + state.files
     val code = state.shareCode
-    val shared = state.files.filter { it.id in state.shareFileIds }
+    val shared = allFiles.filter { it.id in state.shareFileIds }
     val hasShare = code != null && shared.isNotEmpty()
     var picking by remember { mutableStateOf(false) }
     var selectedIds by remember { mutableStateOf<Set<String>>(emptySet()) }
     val pickerMode = picking || !hasShare
     val firstFocus = remember { FocusRequester() }
+    val tvIds = remember(state.tvFiles) { state.tvFiles.map { it.id }.toSet() }
+    var knownTvIds by remember { mutableStateOf(tvIds) }
+
+    // Files added from the TV browser are picked in the existing grid.
+    LaunchedEffect(tvIds) {
+        val added = tvIds - knownTvIds
+        if (added.isNotEmpty()) selectedIds = selectedIds + added
+        knownTvIds = tvIds
+    }
 
     BackHandler(enabled = pickerMode && hasShare) { picking = false }
 
-    LaunchedEffect(pickerMode, hasShare, state.files.isNotEmpty()) {
+    LaunchedEffect(pickerMode, hasShare, allFiles.size) {
         delay(220)
         runCatching { firstFocus.requestFocus() }
     }
@@ -114,16 +126,17 @@ fun ShareScreen(
         if (pickerMode) {
             SendPicker(
                 state = state,
+                allFiles = allFiles,
                 selectedIds = selectedIds,
                 firstFocus = firstFocus,
                 onToggle = { id ->
                     selectedIds = if (id in selectedIds) selectedIds - id else selectedIds + id
                 },
                 onSelectAll = {
-                    selectedIds = if (selectedIds.size == state.files.size) {
+                    selectedIds = if (allFiles.isNotEmpty() && allFiles.all { it.id in selectedIds }) {
                         emptySet()
                     } else {
-                        state.files.map { it.id }.toSet()
+                        allFiles.map { it.id }.toSet()
                     }
                 },
                 onCreateLink = {
@@ -131,6 +144,7 @@ fun ShareScreen(
                     onCreateShare(selectedIds.toList())
                 },
                 onOpenInbox = onOpenInbox,
+                onOpenTvBrowser = onOpenTvBrowser,
             )
         } else {
             SendLinkPage(
@@ -150,12 +164,14 @@ fun ShareScreen(
 @Composable
 private fun SendPicker(
     state: BeamUiState,
+    allFiles: List<BeamFile>,
     selectedIds: Set<String>,
     firstFocus: FocusRequester,
     onToggle: (String) -> Unit,
     onSelectAll: () -> Unit,
     onCreateLink: () -> Unit,
     onOpenInbox: () -> Unit,
+    onOpenTvBrowser: () -> Unit,
 ) {
     val colors = MaterialTheme.colorScheme
     Column(modifier = Modifier.fillMaxSize()) {
@@ -169,7 +185,7 @@ private fun SendPicker(
                 subtitle = "Pick files on the TV, then open the link on a phone or PC",
                 modifier = Modifier.weight(1f),
             )
-            if (state.files.isNotEmpty()) {
+            if (allFiles.isNotEmpty()) {
                 BeamPill(
                     text = if (selectedIds.isEmpty()) "No files picked" else "${selectedIds.size} picked",
                     containerColor = if (selectedIds.isEmpty()) colors.surfaceVariant else colors.primaryContainer,
@@ -179,7 +195,7 @@ private fun SendPicker(
         }
         Spacer(Modifier.height(10.dp))
 
-        if (state.files.isEmpty()) {
+        if (allFiles.isEmpty()) {
             BeamSurface(
                 modifier = Modifier.fillMaxSize(),
                 shape = RoundedCornerShape(26.dp),
@@ -189,16 +205,27 @@ private fun SendPicker(
             ) {
                 BeamEmptyState(
                     icon = Icons.AutoMirrored.Filled.Send,
-                    title = "No files to send yet",
-                    message = "Send a file from your phone to the TV first, then come back here to share it with another device.",
+                    title = "Nothing to send yet",
+                    message = "Add files from this TV, or send a file from your phone to the TV first, then come back here to share it with another device.",
                     modifier = Modifier.fillMaxSize(),
                 ) {
-                    BeamChipButton(
-                        text = "Open Inbox",
-                        onClick = onOpenInbox,
-                        emphasized = true,
-                        focusRequester = firstFocus,
-                    )
+                    Column(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
+                        BeamChipButton(
+                            text = "Add from TV",
+                            onClick = onOpenTvBrowser,
+                            icon = Icons.Filled.Add,
+                            emphasized = true,
+                            focusRequester = firstFocus,
+                        )
+                        BeamChipButton(
+                            text = "Open Inbox",
+                            onClick = onOpenInbox,
+                        )
+                    }
                 }
             }
             return@Column
@@ -210,7 +237,13 @@ private fun SendPicker(
             horizontalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             BeamChipButton(
-                text = if (selectedIds.size == state.files.size && state.files.isNotEmpty()) "Select none" else "Select all",
+                text = "Add from TV",
+                onClick = onOpenTvBrowser,
+                icon = Icons.Filled.Add,
+                compact = true,
+            )
+            BeamChipButton(
+                text = if (allFiles.isNotEmpty() && allFiles.all { it.id in selectedIds }) "Select none" else "Select all",
                 onClick = onSelectAll,
                 compact = true,
             )
@@ -234,7 +267,7 @@ private fun SendPicker(
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             gridItemsIndexed(
-                items = state.files,
+                items = allFiles,
                 key = { _, file -> file.id },
             ) { index, file ->
                 val selected = file.id in selectedIds

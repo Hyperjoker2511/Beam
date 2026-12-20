@@ -96,6 +96,11 @@ class UploadStore(
 
     override fun openFileContent(id: String): SharedFileData? {
         val file = repository.snapshot().firstOrNull { it.id == id } ?: return null
+        return sharedDataFor(file)
+    }
+
+    /** Streams any Beam file, including files picked from TV storage, by URI. */
+    fun sharedDataFor(file: BeamFile): SharedFileData {
         val uri = Uri.parse(file.uri)
         return SharedFileData(
             name = file.name,
