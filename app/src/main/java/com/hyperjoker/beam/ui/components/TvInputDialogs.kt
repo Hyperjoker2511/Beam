@@ -281,10 +281,10 @@ private fun KeyboardKey(
         label = "keyScale",
     )
     val container by animateColorAsState(
-        targetValue = if (focused) colors.primary else colors.surfaceVariant,
+        targetValue = if (focused) colors.onSurface else colors.surfaceVariant,
         label = "keyContainer",
     )
-    val content = if (focused) colors.onPrimary else colors.onSurface
+    val content = if (focused) colors.inverseOnSurface else colors.onSurface
     val shape = RoundedCornerShape(10.dp)
 
     Box(
@@ -298,7 +298,7 @@ private fun KeyboardKey(
             .background(container)
             .border(
                 width = if (focused) 2.dp else 1.dp,
-                color = if (focused) colors.onPrimary.copy(alpha = 0.55f + 0.45f * pulse) else colors.borderVariant.copy(alpha = 0.45f),
+                color = if (focused) colors.onSurface.copy(alpha = 0.55f + 0.45f * pulse) else colors.borderVariant.copy(alpha = 0.45f),
                 shape = shape,
             )
             .then(if (focusRequester != null) Modifier.focusRequester(focusRequester) else Modifier)
@@ -495,10 +495,10 @@ private fun PinDigitKey(
         label = "pinKeyScale",
     )
     val container by animateColorAsState(
-        targetValue = if (focused) colors.primary else colors.surfaceVariant,
+        targetValue = if (focused) colors.onSurface else colors.surfaceVariant,
         label = "pinKeyContainer",
     )
-    val content = if (focused) colors.onPrimary else colors.onSurface
+    val content = if (focused) colors.inverseOnSurface else colors.onSurface
     val shape = RoundedCornerShape(14.dp)
 
     Box(
@@ -512,7 +512,7 @@ private fun PinDigitKey(
             .background(container)
             .border(
                 width = if (focused) 2.dp else 1.dp,
-                color = if (focused) colors.onPrimary.copy(alpha = 0.55f + 0.45f * pulse) else colors.borderVariant.copy(alpha = 0.45f),
+                color = if (focused) colors.onSurface.copy(alpha = 0.55f + 0.45f * pulse) else colors.borderVariant.copy(alpha = 0.45f),
                 shape = shape,
             )
             .then(if (focusRequester != null) Modifier.focusRequester(focusRequester) else Modifier)

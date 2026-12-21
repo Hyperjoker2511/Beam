@@ -246,7 +246,7 @@ private fun LicenseCard(
             },
         shape = CardDefaults.shape(shape = RoundedCornerShape(24.dp)),
         border = CardDefaults.border(
-            focusedBorder = TvBorder(BorderStroke(3.dp, colors.primary), shape = RoundedCornerShape(24.dp)),
+            focusedBorder = TvBorder(BorderStroke(3.dp, colors.onSurface), shape = RoundedCornerShape(24.dp)),
         ),
         colors = CardDefaults.colors(
             containerColor = colors.surfaceVariant,

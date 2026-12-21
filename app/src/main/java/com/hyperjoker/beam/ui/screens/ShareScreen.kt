@@ -58,6 +58,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.tv.material3.Card
+import androidx.tv.material3.Border as TvBorder
 import androidx.tv.material3.CardDefaults
 import androidx.tv.material3.Icon
 import androidx.tv.material3.MaterialTheme
@@ -305,6 +306,9 @@ private fun PickerFileCard(
             contentColor = if (selected) colors.onPrimaryContainer else colors.onSurface,
             focusedContainerColor = if (selected) colors.primaryContainer else colors.surfaceVariant,
             focusedContentColor = if (selected) colors.onPrimaryContainer else colors.onSurface,
+        ),
+        border = CardDefaults.border(
+            focusedBorder = TvBorder(BorderStroke(3.dp, colors.onSurface), shape = RoundedCornerShape(18.dp)),
         ),
         scale = CardDefaults.scale(focusedScale = 1.04f),
         interactionSource = interactionSource,

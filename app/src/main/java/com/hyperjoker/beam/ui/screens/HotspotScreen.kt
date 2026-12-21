@@ -1767,16 +1767,16 @@ private fun WizardButton(
     val container by animateColorAsState(
         targetValue = when {
             !enabled -> colors.surfaceVariant.copy(alpha = 0.55f)
+            focused -> colors.onSurface
             emphasized -> colors.primary
-            focused -> colors.primaryContainer
             else -> colors.surfaceVariant
         },
         label = "wizardButtonContainer",
     )
     val content = when {
         !enabled -> colors.onSurface.copy(alpha = 0.45f)
+        focused -> colors.inverseOnSurface
         emphasized -> colors.onPrimary
-        focused -> colors.onPrimaryContainer
         else -> colors.onSurface
     }
     val borderColor = when {
@@ -1865,11 +1865,11 @@ private fun WizardNetworkRow(
     )
     val shape = RoundedCornerShape(20.dp)
     val container by animateColorAsState(
-        targetValue = if (focused) colors.primaryContainer else colors.surfaceVariant,
+        targetValue = if (focused) colors.onSurface else colors.surfaceVariant,
         label = "networkRowContainer",
     )
-    val titleColor = if (focused) colors.onPrimaryContainer else colors.onSurface
-    val subColor = if (focused) colors.onPrimaryContainer.copy(alpha = 0.8f) else colors.onSurfaceVariant
+    val titleColor = if (focused) colors.inverseOnSurface else colors.onSurface
+    val subColor = if (focused) colors.inverseOnSurface.copy(alpha = 0.75f) else colors.onSurfaceVariant
 
     Row(
         modifier = Modifier

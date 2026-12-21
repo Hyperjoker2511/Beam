@@ -145,6 +145,8 @@ app/src/test/              JVM unit tests
 
 ## Status
 
+**1.3.0** - New Material 3 TV interface: premium dark theme, big text and a clear white focus on every screen, with the phone page to match.
+
 **1.1.3** - Simple step-by-step hotspot screen with big controls.
 
 **1.1.2** - Full UI polish: cleaner home with clear steps, larger TV text, nicer cards, helpful empty screens, settings grouped with icons, and a refreshed phone page.

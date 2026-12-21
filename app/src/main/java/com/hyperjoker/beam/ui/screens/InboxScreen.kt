@@ -72,6 +72,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.tv.material3.Card
+import androidx.tv.material3.Border as TvBorder
 import androidx.tv.material3.CardDefaults
 import androidx.tv.material3.Icon
 import androidx.tv.material3.MaterialTheme
@@ -474,6 +475,18 @@ private fun InboxPane(
     val colors = MaterialTheme.colorScheme
     var selectionMode by remember { mutableStateOf(false) }
     var selectedIds by remember { mutableStateOf<Set<String>>(emptySet()) }
+    // Inbox filter + sort. Recent is the repository order (newest first).
+    var kindFilter by remember { mutableStateOf<FileKind?>(null) }
+    var sortMode by remember { mutableStateOf(0) } // 0 recent, 1 name, 2 size
+    val visibleFiles = remember(state.files, kindFilter, sortMode) {
+        val filtered = if (kindFilter == null) state.files else state.files.filter { it.kind == kindFilter }
+        when (sortMode) {
+            1 -> filtered.sortedBy { it.name.lowercase(Locale.ROOT) }
+            2 -> filtered.sortedByDescending { it.sizeBytes }
+            else -> filtered
+        }
+    }
+    val totalBytes = remember(state.files) { state.files.sumOf { it.sizeBytes } }
     val fileIds = state.files.map { it.id }.toSet()
 
     LaunchedEffect(fileIds) {
@@ -557,7 +570,7 @@ private fun InboxPane(
                             maxLines = 1,
                         )
                         Text(
-                            text = Formatters.fileCount(state.files.size) + "  \u00b7  press Menu for more",
+                            text = Formatters.fileCount(state.files.size) + "  \u00b7  " + Formatters.formatBytes(totalBytes) + "  \u00b7  press Menu for more",
                             style = MaterialTheme.typography.bodySmall,
                             color = colors.onSurfaceVariant,
                             maxLines = 1,
@@ -591,12 +604,40 @@ private fun InboxPane(
                             compact = true,
                         )
                         BeamChipButton(
+                            text = when (sortMode) {
+                                1 -> "Sort: Name"
+                                2 -> "Sort: Size"
+                                else -> "Sort: Recent"
+                            },
+                            onClick = { sortMode = (sortMode + 1) % 3 },
+                            compact = true,
+                        )
+                        BeamChipButton(
                             text = "Clear all",
                             onClick = onRequestClearAll,
                             icon = Icons.Filled.Delete,
                             destructive = true,
                             compact = true,
                         )
+                    }
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
+                        listOf<Pair<String, FileKind?>>(
+                            "All" to null,
+                            "Photos" to FileKind.IMAGE,
+                            "Videos" to FileKind.VIDEO,
+                            "Files" to FileKind.FILE,
+                        ).forEach { (label, kind) ->
+                            BeamChipButton(
+                                text = label,
+                                onClick = { kindFilter = kind },
+                                emphasized = kindFilter == kind,
+                                compact = true,
+                            )
+                        }
                     }
                 }
             }
@@ -606,6 +647,15 @@ private fun InboxPane(
 
         if (state.files.isEmpty()) {
             EmptyInbox(modifier = Modifier.fillMaxSize())
+        } else if (visibleFiles.isEmpty()) {
+            Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                BeamEmptyState(
+                    icon = Icons.AutoMirrored.Filled.Send,
+                    title = "Nothing here yet",
+                    message = "No files in this group. Pick All above to see everything.",
+                    modifier = Modifier.widthIn(max = 520.dp),
+                )
+            }
         } else {
             LazyVerticalGrid(
                 columns = GridCells.Adaptive(minSize = 140.dp),
@@ -615,7 +665,7 @@ private fun InboxPane(
                 verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
                 itemsIndexed(
-                    items = state.files,
+                    items = visibleFiles,
                     key = { _, file -> file.id },
                 ) { index, file ->
                     val selected = file.id in selectedIds
@@ -741,6 +791,9 @@ private fun FileCard(
             contentColor = if (selected) colors.onPrimaryContainer else colors.onSurface,
             focusedContainerColor = if (selected) colors.primaryContainer else colors.surfaceVariant,
             focusedContentColor = if (selected) colors.onPrimaryContainer else colors.onSurface,
+        ),
+        border = CardDefaults.border(
+            focusedBorder = TvBorder(BorderStroke(3.dp, colors.onSurface), shape = RoundedCornerShape(18.dp)),
         ),
         scale = CardDefaults.scale(focusedScale = 1.04f),
         interactionSource = interactionSource,

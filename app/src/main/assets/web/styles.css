@@ -2,13 +2,13 @@
 
 :root {
     color-scheme: dark;
-    --bg: #081012;
+    --bg: #060b0c;
     --bg-glow: rgba(64, 196, 174, 0.20);
-    --card: #122225;
+    --card: #0e1b1d;
     --card-soft: #182d30;
     --line: rgba(165, 225, 214, 0.16);
     --line-strong: rgba(165, 225, 214, 0.36);
-    --text: #f0faf8;
+    --text: #f4faf8;
     --muted: #a6bdba;
     --accent: #84efdc;
     --accent-strong: #3bc7b0;

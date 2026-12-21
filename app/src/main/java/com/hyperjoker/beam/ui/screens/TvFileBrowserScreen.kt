@@ -499,7 +499,7 @@ private fun VolumeCard(
         modifier = Modifier.fillMaxWidth(),
         shape = CardDefaults.shape(shape = shape),
         border = CardDefaults.border(
-            focusedBorder = TvBorder(BorderStroke(3.dp, colors.primary), shape = shape),
+            focusedBorder = TvBorder(BorderStroke(3.dp, colors.onSurface), shape = shape),
         ),
         colors = CardDefaults.colors(
             containerColor = if (current) colors.primaryContainer else colors.surface,
@@ -552,7 +552,7 @@ private fun TvEntryCard(
             .then(if (focusRequester != null) Modifier.focusRequester(focusRequester) else Modifier),
         shape = CardDefaults.shape(shape = shape),
         border = CardDefaults.border(
-            focusedBorder = TvBorder(BorderStroke(3.dp, colors.primary), shape = shape),
+            focusedBorder = TvBorder(BorderStroke(3.dp, colors.onSurface), shape = shape),
         ),
         colors = CardDefaults.colors(
             containerColor = if (selected) colors.primaryContainer else colors.surface,

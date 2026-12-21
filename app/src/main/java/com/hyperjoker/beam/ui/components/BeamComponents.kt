@@ -168,6 +168,9 @@ fun BeamChipButton(
         ),
         enabled = enabled,
         scale = ButtonDefaults.scale(focusedScale = 1.06f, pressedScale = 0.98f),
+        border = ButtonDefaults.border(
+            focusedBorder = TvBorder(BorderStroke(3.dp, colors.onSurface)),
+        ),
         colors = buttonColors,
         contentPadding = PaddingValues(
             horizontal = when {

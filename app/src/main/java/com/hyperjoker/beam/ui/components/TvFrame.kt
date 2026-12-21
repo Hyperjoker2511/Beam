@@ -168,7 +168,7 @@ private fun BeamNavRail(
     BeamSurface(
         modifier = modifier.width(176.dp),
         shape = RoundedCornerShape(28.dp),
-        color = colors.surfaceVariant.copy(alpha = 0.55f),
+        color = colors.surface,
         contentColor = colors.onSurface,
         border = androidx.compose.foundation.BorderStroke(1.dp, colors.borderVariant.copy(alpha = 0.5f)),
     ) {
@@ -212,10 +212,20 @@ private fun BeamNavRail(
                             modifier = Modifier.size(24.dp),
                         )
                     },
+                    colors = ListItemDefaults.colors(
+                        containerColor = androidx.compose.ui.graphics.Color.Transparent,
+                        contentColor = colors.onSurfaceVariant,
+                        selectedContainerColor = colors.primaryContainer,
+                        selectedContentColor = colors.onPrimaryContainer,
+                        focusedContainerColor = colors.onSurface,
+                        focusedContentColor = colors.inverseOnSurface,
+                        focusedSelectedContainerColor = colors.onSurface,
+                        focusedSelectedContentColor = colors.inverseOnSurface,
+                    ),
                     scale = ListItemDefaults.scale(focusedScale = 1.04f),
                     border = ListItemDefaults.border(
-                        focusedBorder = TvBorder(BorderStroke(2.dp, colors.primary)),
-                        focusedSelectedBorder = TvBorder(BorderStroke(2.dp, colors.primary)),
+                        focusedBorder = TvBorder(BorderStroke(3.dp, colors.onSurface)),
+                        focusedSelectedBorder = TvBorder(BorderStroke(3.dp, colors.onSurface)),
                     ),
                     modifier = Modifier.fillMaxWidth(),
                 )

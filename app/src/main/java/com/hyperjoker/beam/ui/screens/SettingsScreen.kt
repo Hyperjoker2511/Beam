@@ -12,6 +12,7 @@ import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.interaction.collectIsFocusedAsState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.gestures.detectTapGestures
@@ -497,6 +498,7 @@ private fun SettingRow(
 ) {
     val colors = MaterialTheme.colorScheme
     val interactionSource = remember { MutableInteractionSource() }
+    val focused by interactionSource.collectIsFocusedAsState()
     Card(
         onClick = onClick,
         modifier = Modifier
@@ -505,8 +507,8 @@ private fun SettingRow(
         colors = CardDefaults.colors(
             containerColor = colors.surface,
             contentColor = colors.onSurface,
-            focusedContainerColor = colors.surface,
-            focusedContentColor = colors.onSurface,
+            focusedContainerColor = colors.onSurface,
+            focusedContentColor = colors.inverseOnSurface,
         ),
         scale = CardDefaults.scale(focusedScale = 1.02f),
         interactionSource = interactionSource,
@@ -522,18 +524,18 @@ private fun SettingRow(
                 Text(
                     text = title,
                     style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
-                    color = colors.onSurface,
+                    color = if (focused) colors.inverseOnSurface else colors.onSurface,
                 )
                 Text(
                     text = description,
                     style = MaterialTheme.typography.bodySmall,
-                    color = colors.onSurfaceVariant,
+                    color = if (focused) colors.inverseOnSurface.copy(alpha = 0.75f) else colors.onSurfaceVariant,
                 )
             }
             Text(
                 text = valueText,
                 style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold),
-                color = colors.primary,
+                color = if (focused) colors.inverseOnSurface else colors.primary,
             )
             BeamPill(text = "Change")
         }
@@ -549,14 +551,15 @@ private fun LocationOption(
 ) {
     val colors = MaterialTheme.colorScheme
     val interactionSource = remember { MutableInteractionSource() }
+    val focused by interactionSource.collectIsFocusedAsState()
     Card(
         onClick = onClick,
         modifier = Modifier.fillMaxWidth(),
         colors = CardDefaults.colors(
             containerColor = if (selected) colors.primaryContainer else colors.surface,
             contentColor = if (selected) colors.onPrimaryContainer else colors.onSurface,
-            focusedContainerColor = if (selected) colors.primaryContainer else colors.surface,
-            focusedContentColor = if (selected) colors.onPrimaryContainer else colors.onSurface,
+            focusedContainerColor = colors.onSurface,
+            focusedContentColor = colors.inverseOnSurface,
         ),
         scale = CardDefaults.scale(focusedScale = 1.02f),
         interactionSource = interactionSource,
@@ -592,12 +595,20 @@ private fun LocationOption(
                 Text(
                     text = title,
                     style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
-                    color = if (selected) colors.onPrimaryContainer else colors.onSurface,
+                    color = when {
+                        focused -> colors.inverseOnSurface
+                        selected -> colors.onPrimaryContainer
+                        else -> colors.onSurface
+                    },
                 )
                 Text(
                     text = description,
                     style = MaterialTheme.typography.bodySmall,
-                    color = if (selected) colors.onPrimaryContainer.copy(alpha = 0.8f) else colors.onSurfaceVariant,
+                    color = when {
+                        focused -> colors.inverseOnSurface.copy(alpha = 0.75f)
+                        selected -> colors.onPrimaryContainer.copy(alpha = 0.8f)
+                        else -> colors.onSurfaceVariant
+                    },
                 )
             }
             if (selected) {
